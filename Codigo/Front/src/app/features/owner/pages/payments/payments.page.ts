@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@ang
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
+import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import {
@@ -18,6 +19,7 @@ import { periodRange, PaymentPeriod } from '../../../../shared/utils/period-rang
     MatCardModule,
     MatTableModule,
     MatIconModule,
+    MatButtonModule,
     MatProgressSpinnerModule,
     TranslatePipe,
     MoneyPipe,
@@ -162,6 +164,40 @@ import { periodRange, PaymentPeriod } from '../../../../shared/utils/period-rang
           </mat-card>
         </div>
       }
+
+      <mat-card class="panel pagos__bank">
+        <div class="panel__head">
+          <h2>{{ 'dashboard.bank_title' | translate }}</h2>
+          <p>{{ 'dashboard.bank_hint' | translate }}</p>
+        </div>
+        <div class="pagos__bank-fields">
+          <label>
+            <span>{{ 'dashboard.bank_name' | translate }}</span>
+            <input type="text" maxlength="80" [value]="bankName()" (input)="onBankName($any($event.target).value)" />
+          </label>
+          <label>
+            <span>{{ 'dashboard.bank_account' | translate }}</span>
+            <input
+              type="text"
+              maxlength="40"
+              inputmode="numeric"
+              [value]="bankAccount()"
+              (input)="onBankAccount($any($event.target).value)"
+            />
+          </label>
+          <button mat-flat-button color="primary" type="button" [disabled]="savingBank()" (click)="saveBank()">
+            @if (savingBank()) {
+              <mat-spinner diameter="18" />
+            } @else {
+              <mat-icon>save</mat-icon>
+            }
+            {{ 'dashboard.bank_save' | translate }}
+          </button>
+        </div>
+        @if (bankLast4()) {
+          <p class="pagos__bank-hint">{{ 'dashboard.bank_account_last4' | translate: { last4: bankLast4() } }}</p>
+        }
+      </mat-card>
     </div>
   `,
   styles: `
@@ -335,6 +371,46 @@ import { periodRange, PaymentPeriod } from '../../../../shared/utils/period-rang
       text-align: center;
       color: var(--mat-sys-on-surface-variant);
     }
+
+    .pagos__bank {
+      margin-top: 24px;
+
+      p {
+        margin: 4px 0 0;
+        color: var(--mat-sys-on-surface-variant);
+        font-size: 13px;
+      }
+    }
+
+    .pagos__bank-fields {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      margin-top: 12px;
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--mat-sys-on-surface-variant);
+      }
+
+      input {
+        min-height: 36px;
+        padding: 0 8px;
+        border: 1px solid var(--mat-sys-outline-variant);
+        border-radius: 8px;
+        background: var(--mat-sys-surface);
+        color: var(--mat-sys-on-surface);
+        font: inherit;
+      }
+    }
+
+    .pagos__bank-hint {
+      font-variant-numeric: tabular-nums;
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -355,6 +431,11 @@ export class OwnerPaymentsPage implements OnInit {
   protected readonly filterDate = this.dateSignal.asReadonly();
 
   private readonly tenantSignal = signal<Tenant | null>(null);
+  private readonly bankTenantSignal = signal<Tenant | null>(null);
+  private readonly bankNameSignal = signal('');
+  private readonly bankAccountSignal = signal('');
+  private readonly bankLast4Signal = signal('');
+  private readonly savingBankSignal = signal(false);
   private readonly rowsSignal = signal<OwnerAppointmentRow[]>([]);
   private readonly movementsSignal = signal<LedgerEntry[]>([]);
   private readonly revenueSignal = signal(0);
@@ -362,6 +443,10 @@ export class OwnerPaymentsPage implements OnInit {
   private readonly loadingSignal = signal(true);
 
   protected readonly tenant = this.tenantSignal.asReadonly();
+  protected readonly bankName = this.bankNameSignal.asReadonly();
+  protected readonly bankAccount = this.bankAccountSignal.asReadonly();
+  protected readonly bankLast4 = this.bankLast4Signal.asReadonly();
+  protected readonly savingBank = this.savingBankSignal.asReadonly();
   protected readonly rows = this.rowsSignal.asReadonly();
   protected readonly movements = this.movementsSignal.asReadonly();
   protected readonly loading = this.loadingSignal.asReadonly();
@@ -391,6 +476,62 @@ export class OwnerPaymentsPage implements OnInit {
       }
       this.currentTenantId = membership.tenantId;
       this.load(membership.tenantId);
+      this.loadBank(membership.tenantId);
+    });
+  }
+
+  private loadBank(tenantId: string): void {
+    this.dashboard.ownerBranding(tenantId).subscribe((tenant) => {
+      this.bankTenantSignal.set(tenant);
+      this.bankNameSignal.set(tenant.settings.bankName ?? '');
+      this.bankAccountSignal.set(tenant.settings.bankAccount ?? '');
+      this.bankLast4Signal.set(tenant.settings.bankAccountLast4 ?? '');
+    });
+  }
+
+  protected onBankName(value: string): void {
+    this.bankNameSignal.set(value);
+  }
+
+  protected onBankAccount(value: string): void {
+    this.bankAccountSignal.set(value);
+  }
+
+  protected async saveBank(): Promise<void> {
+    const tenant = this.bankTenantSignal();
+    if (!tenant || this.savingBankSignal()) return;
+    const name = this.bankNameSignal().trim();
+    const account = this.bankAccountSignal().trim();
+    const notify = async (key: string, icon: 'success' | 'error') => {
+      try {
+        const { default: Swal } = await import('sweetalert2');
+        await Swal.fire({
+          icon,
+          title: this.translate.instant(key),
+          confirmButtonText: this.translate.instant('common.close'),
+          customClass: { popup: 'ry-swal' },
+        });
+      } catch {
+        // La alerta no debe impedir el guardado ni romper la página.
+      }
+    };
+    if (!name || account.replace(/\D/g, '').length < 4) {
+      await notify('dashboard.bank_invalid', 'error');
+      return;
+    }
+    this.savingBankSignal.set(true);
+    this.dashboard.updateOwnerSettings(tenant.tenantId, tenant.version, name, account).subscribe({
+      next: (updated) => {
+        this.bankNameSignal.set(updated.settings.bankName ?? '');
+        this.bankAccountSignal.set(updated.settings.bankAccount ?? '');
+        this.bankLast4Signal.set(updated.settings.bankAccountLast4 ?? '');
+        this.savingBankSignal.set(false);
+        void notify('dashboard.bank_saved', 'success');
+      },
+      error: () => {
+        this.savingBankSignal.set(false);
+        void notify('dashboard.bank_error', 'error');
+      },
     });
   }
 

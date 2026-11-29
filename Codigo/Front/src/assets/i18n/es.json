@@ -422,7 +422,15 @@
     "settlement_income": "Ingresos",
     "settlement_net": "Total a enviar",
     "settlement_reasons": "Motivos de no concreción",
-    "settlement_none": "Sin observaciones"
+    "settlement_none": "Sin observaciones",
+    "admin_tx_back": "Volver a negocios",
+    "admin_tx_title": "Transacciones de {{name}}",
+    "admin_tx_empty": "Sin transacciones en el periodo.",
+    "admin_tx_status": "Estado",
+    "admin_tx_status_pending": "Pendiente",
+    "admin_tx_status_posted": "Contabilizado",
+    "admin_tx_status_reversed": "Revertido",
+    "admin_tx_status_failed": "Fallido"
   },
   "owner": {
     "overview_title": "Resumen del negocio",

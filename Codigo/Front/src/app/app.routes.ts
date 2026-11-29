@@ -150,6 +150,14 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'admin/tenants/:tenantId',
+        canActivate: [requireRoles([USER_ROLES.ADMIN])],
+        loadComponent: () =>
+          import('./features/admin/pages/tenant-transactions/tenant-transactions.page').then(
+            (m) => m.AdminTenantTransactionsPage,
+          ),
+      },
+      {
         path: 'admin',
         canActivate: [requireRoles([USER_ROLES.ADMIN])],
         loadComponent: () =>

@@ -53,12 +53,21 @@ export interface OwnerAppointmentsResult {
 }
 
 export interface AdminTenantRow {
+  tenantId: string;
   slug: string;
   name: string;
   country: string;
   plan: string;
   commission: number;
   status: 'active' | 'suspended';
+  bankName: string | null;
+  bankAccount: string | null;
+  bankAccountLast4: string | null;
+}
+
+export interface AdminTenantTransactions {
+  tenant: { name: string };
+  rows: LedgerEntry[];
 }
 
 export interface SettlementRow {
@@ -602,33 +611,53 @@ export class DashboardService {
     if (environment.useMockBackend) {
       return of([
         {
+          tenantId: 'barber-estilo',
           slug: 'barber-estilo',
           name: 'Barber Estilo',
           country: 'CO',
           plan: 'Básico',
           commission: 5,
           status: 'active',
+          bankName: 'Bancolombia',
+          bankAccount: '1234567890',
+          bankAccountLast4: '7890',
         },
         {
+          tenantId: 'clinica-vida',
           slug: 'clinica-vida',
           name: 'Clínica Vida',
           country: 'US',
           plan: 'Pro',
           commission: 3,
           status: 'active',
+          bankName: null,
+          bankAccount: null,
+          bankAccountLast4: null,
         },
       ]);
     }
     return this.api.get<AdminTenantRow[]>('/admin/tenants');
   }
 
-  adminSettlements(): Observable<SettlementRow[]> {
+  adminSettlements(from?: string, to?: string): Observable<SettlementRow[]> {
+    const query = from && to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : '';
     if (environment.useMockBackend) return of([]);
-    return this.api.get<SettlementRow[]>('/admin/settlements');
+    return this.api.get<SettlementRow[]>(`/admin/settlements${query}`);
   }
 
-  downloadSettlementsCsv(): Observable<Blob> {
-    return this.api.download('/admin/settlements.csv');
+  downloadSettlementsCsv(from?: string, to?: string): Observable<Blob> {
+    const query = from && to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : '';
+    return this.api.download(`/admin/settlements.csv${query}`);
+  }
+
+  adminTenantTransactions(
+    tenantId: string,
+    from?: string,
+    to?: string,
+  ): Observable<AdminTenantTransactions> {
+    const query = from && to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : '';
+    if (environment.useMockBackend) return of({ tenant: { name: '' }, rows: [] });
+    return this.api.get<AdminTenantTransactions>(`/admin/tenants/${tenantId}/transactions${query}`);
   }
 
   private mockOverview(): OwnerOverview {

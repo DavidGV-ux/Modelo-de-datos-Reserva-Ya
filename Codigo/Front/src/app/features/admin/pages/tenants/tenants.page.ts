@@ -1,24 +1,29 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatTableModule } from '@angular/material/table';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { DashboardService, SettlementRow } from '../../../dashboard/services/dashboard.service';
-
-interface TenantRow {
-  slug: string;
-  name: string;
-  country: string;
-  plan: string;
-  commission: number;
-  status: 'active' | 'suspended';
-}
+import {
+  AdminTenantRow,
+  DashboardService,
+  SettlementRow,
+} from '../../../dashboard/services/dashboard.service';
+import { PaymentPeriod, periodRange } from '../../../../shared/utils/period-range';
 
 @Component({
   selector: 'app-admin-tenants',
-  imports: [MatCardModule, MatTableModule, MatIconModule, MatButtonModule, MatChipsModule, TranslatePipe],
+  imports: [
+    MatCardModule,
+    MatTableModule,
+    MatIconModule,
+    MatButtonModule,
+    MatChipsModule,
+    RouterLink,
+    TranslatePipe,
+  ],
   template: `
     <div class="tenants">
       <div class="tenants__head">
@@ -34,8 +39,21 @@ interface TenantRow {
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.tenant' | translate }}</th>
             <td mat-cell *matCellDef="let t">
-              <strong>{{ t.name }}</strong>
+              <a class="tenants__link" [routerLink]="['/app/admin/tenants', t.tenantId]">
+                <strong>{{ t.name }}</strong>
+              </a>
               <span class="tenants__slug">/{{ t.slug }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="bank">
+            <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.bank_title' | translate }}</th>
+            <td mat-cell *matCellDef="let t">
+              @if (t.bankName) {
+                <strong>{{ t.bankName }}</strong>
+                <span class="tenants__slug">{{ t.bankAccount || ('—' | translate) }}</span>
+              } @else {
+                <span class="tenants__muted">—</span>
+              }
             </td>
           </ng-container>
           <ng-container matColumnDef="plan">
@@ -74,11 +92,30 @@ interface TenantRow {
         </button>
       </div>
 
+      <div class="tenants__filters">
+        <label>
+          <span>{{ 'owner.pagos.filter_date' | translate }}</span>
+          <input type="date" [value]="filterDate()" (change)="onDateChange($event)" />
+        </label>
+        <label>
+          <span>{{ 'owner.pagos.filter_label' | translate }}</span>
+          <select [value]="period()" (change)="onPeriodChange($event)">
+            @for (option of periods; track option) {
+              <option [value]="option">{{ 'owner.pagos.filter_' + option | translate }}</option>
+            }
+          </select>
+        </label>
+      </div>
+
       <mat-card class="tenants__panel">
         <table mat-table [dataSource]="settlements()" class="tenants__table">
           <ng-container matColumnDef="name">
             <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.tenant' | translate }}</th>
-            <td mat-cell *matCellDef="let s"><strong>{{ s.name }}</strong></td>
+            <td mat-cell *matCellDef="let s">
+              <a class="tenants__link" [routerLink]="['/app/admin/tenants', s.tenantId]">
+                <strong>{{ s.name }}</strong>
+              </a>
+            </td>
           </ng-container>
           <ng-container matColumnDef="completed">
             <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.settlement_completed' | translate }}</th>
@@ -141,6 +178,32 @@ interface TenantRow {
       margin-top: 32px;
     }
 
+    .tenants__filters {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--mat-sys-on-surface-variant);
+      }
+
+      input,
+      select {
+        min-height: 36px;
+        padding: 0 8px;
+        border: 1px solid var(--mat-sys-outline-variant);
+        border-radius: 8px;
+        background: var(--mat-sys-surface);
+        color: var(--mat-sys-on-surface);
+        font: inherit;
+      }
+    }
+
     .tenants__panel {
       padding: 16px;
       overflow-x: auto;
@@ -148,6 +211,15 @@ interface TenantRow {
 
     .tenants__table {
       width: 100%;
+    }
+
+    .tenants__link {
+      color: inherit;
+      text-decoration: none;
+
+      &:hover strong {
+        text-decoration: underline;
+      }
     }
 
     .tenants__slug {
@@ -180,23 +252,50 @@ interface TenantRow {
 export class AdminTenantsPage implements OnInit {
   private readonly dashboard = inject(DashboardService);
   private readonly translate = inject(TranslateService);
-  protected readonly cols = ['name', 'plan', 'commission', 'country', 'status'];
+  protected readonly cols = ['name', 'bank', 'plan', 'commission', 'country', 'status'];
   protected readonly settlementCols = ['name', 'completed', 'approved', 'income', 'net', 'reasons'];
-  private readonly rowsSignal = signal<TenantRow[]>([]);
+  protected readonly periods: PaymentPeriod[] = ['day', 'week', 'month', 'year'];
+
+  private readonly periodSignal = signal<PaymentPeriod>('month');
+  private readonly dateSignal = signal(new Date().toISOString().slice(0, 10));
+  private readonly rowsSignal = signal<AdminTenantRow[]>([]);
   private readonly settlementsSignal = signal<SettlementRow[]>([]);
+
+  protected readonly period = this.periodSignal.asReadonly();
+  protected readonly filterDate = this.dateSignal.asReadonly();
   protected readonly rows = this.rowsSignal.asReadonly();
   protected readonly settlements = this.settlementsSignal.asReadonly();
   protected readonly downloading = signal(false);
 
   ngOnInit(): void {
     this.dashboard.adminTenants().subscribe((rows) => this.rowsSignal.set(rows));
-    this.dashboard.adminSettlements().subscribe((rows) => this.settlementsSignal.set(rows));
+    this.loadSettlements();
+  }
+
+  protected onPeriodChange(event: Event): void {
+    this.periodSignal.set((event.target as HTMLSelectElement).value as PaymentPeriod);
+    this.loadSettlements();
+  }
+
+  protected onDateChange(event: Event): void {
+    this.dateSignal.set((event.target as HTMLInputElement).value);
+    this.loadSettlements();
+  }
+
+  private range(): { from: string; to: string } {
+    return periodRange(this.periodSignal(), this.dateSignal());
+  }
+
+  private loadSettlements(): void {
+    const { from, to } = this.range();
+    this.dashboard.adminSettlements(from, to).subscribe((rows) => this.settlementsSignal.set(rows));
   }
 
   protected downloadCsv(): void {
     if (this.downloading()) return;
     this.downloading.set(true);
-    this.dashboard.downloadSettlementsCsv().subscribe({
+    const { from, to } = this.range();
+    this.dashboard.downloadSettlementsCsv(from, to).subscribe({
       next: (blob) => {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');

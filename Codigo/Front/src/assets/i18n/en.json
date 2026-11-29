@@ -422,7 +422,15 @@
     "settlement_income": "Income",
     "settlement_net": "Amount to send",
     "settlement_reasons": "Non-completion reasons",
-    "settlement_none": "No observations"
+    "settlement_none": "No observations",
+    "admin_tx_back": "Back to businesses",
+    "admin_tx_title": "Transactions for {{name}}",
+    "admin_tx_empty": "No transactions in this period.",
+    "admin_tx_status": "Status",
+    "admin_tx_status_pending": "Pending",
+    "admin_tx_status_posted": "Posted",
+    "admin_tx_status_reversed": "Reversed",
+    "admin_tx_status_failed": "Failed"
   },
   "owner": {
     "overview_title": "Business overview",
