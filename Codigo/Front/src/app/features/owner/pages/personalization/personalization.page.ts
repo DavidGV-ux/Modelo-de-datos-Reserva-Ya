@@ -612,28 +612,43 @@ export class OwnerPersonalizationPage implements OnInit {
       });
   }
 
-  protected requestLifecycle(action: 'archive' | 'delete'): void {
+  protected async requestLifecycle(action: 'archive' | 'delete'): Promise<void> {
     const tenant = this.branding();
     if (!tenant || this.lifecycleSending()) return;
     const confirmKey =
       action === 'archive'
         ? 'dashboard.lifecycle_archive_confirm'
         : 'dashboard.lifecycle_delete_confirm';
-    if (!window.confirm(this.translate.instant(confirmKey))) return;
+    const { default: Swal } = await import('sweetalert2');
+    const answer = await Swal.fire({
+      icon: 'question',
+      title: this.translate.instant('common.confirm'),
+      text: this.translate.instant(confirmKey),
+      showCancelButton: true,
+      confirmButtonText: this.translate.instant('common.confirm'),
+      cancelButtonText: this.translate.instant('common.cancel'),
+      customClass: { popup: 'ry-swal' },
+    });
+    if (!answer.isConfirmed) return;
 
     this.lifecycleSending.set(true);
     this.dashboard.requestTenantLifecycle(tenant.tenantId, action).subscribe({
-      next: () => {
+      next: async () => {
         this.lifecycleSending.set(false);
-        this.snackbar.open(this.translate.instant('dashboard.lifecycle_sent'), undefined, {
-          duration: 5000,
+        await Swal.fire({
+          icon: 'success',
+          title: this.translate.instant('dashboard.lifecycle_sent'),
+          confirmButtonText: this.translate.instant('common.close'),
+          customClass: { popup: 'ry-swal' },
         });
       },
-      error: () => {
+      error: async () => {
         this.lifecycleSending.set(false);
-        this.snackbar.open(this.translate.instant('dashboard.lifecycle_error'), undefined, {
-          duration: 4000,
-          panelClass: 'snackbar-error',
+        await Swal.fire({
+          icon: 'error',
+          title: this.translate.instant('dashboard.lifecycle_error'),
+          confirmButtonText: this.translate.instant('common.close'),
+          customClass: { popup: 'ry-swal' },
         });
       },
     });

@@ -55,7 +55,12 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
     @if (tenant()?.logoUrl) {
       <section class="brand-showcase">
         <div class="brand-showcase__card">
-          <div class="brand-showcase__texture" [style.background-image]="logoTexture()"></div>
+          <img
+            class="brand-showcase__logo"
+            [src]="tenant()?.logoUrl ?? ''"
+            crossorigin="anonymous"
+            [alt]="tenant()?.name ?? ''"
+          />
           <div class="brand-showcase__overlay"></div>
           <div class="brand-showcase__content">
             <span class="brand-showcase__eyebrow">{{ 'home.brand_eyebrow' | translate }}</span>
@@ -247,15 +252,19 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       box-shadow: 0 24px 60px -32px color-mix(in srgb, var(--tenant-brand, var(--mat-sys-primary)) 70%, transparent);
     }
 
-    .brand-showcase__texture {
+    .brand-showcase__logo {
       position: absolute;
-      inset: -10%;
-      background-repeat: repeat;
-      background-size: 96px 96px;
-      opacity: 0.16;
-      filter: grayscale(1) brightness(2.2);
-      transform: rotate(-8deg);
-      pointer-events: none;
+      z-index: 2;
+      top: 24px;
+      right: 28px;
+      width: 72px;
+      height: 72px;
+      border-radius: 18px;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 8px;
+      box-sizing: border-box;
+      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.5);
     }
 
     .brand-showcase__overlay {
@@ -455,11 +464,6 @@ export class HomePage implements OnInit {
   private readonly seo = inject(SeoService);
 
   protected readonly tenant = this.tenants.currentTenant;
-
-  protected readonly logoTexture = computed(() => {
-    const url = this.tenant()?.logoUrl;
-    return url ? `url("${url}")` : 'none';
-  });
 
   private readonly servicesList = signal<Service[]>([]);
   private readonly professionalsList = signal<Professional[]>([]);
