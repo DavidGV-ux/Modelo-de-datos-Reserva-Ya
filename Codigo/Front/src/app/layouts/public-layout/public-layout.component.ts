@@ -33,7 +33,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
       <mat-sidenav #snav mode="over" class="portal__sidenav" opened="false">
         <div class="portal__sidenav-header">
           @if (hasLogo()) {
-            <img class="portal__logo" [src]="logoUrl()" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
+            <img class="portal__logo" [src]="logoUrl()" crossorigin="anonymous" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
           } @else {
             <span class="portal__mark">{{ brandInitial() }}</span>
           }
@@ -73,7 +73,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
 
             <a class="portal__brand" [routerLink]="['/', tenant()?.slug]">
               @if (hasLogo()) {
-                <img class="portal__logo" [src]="logoUrl()" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
+                <img class="portal__logo" [src]="logoUrl()" crossorigin="anonymous" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
               } @else {
                 <span class="portal__mark">{{ brandInitial() }}</span>
               }
@@ -126,7 +126,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
             <div>
               <div class="portal__footer-brand">
                 @if (hasLogo()) {
-                  <img class="portal__logo" [src]="logoUrl()" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
+                  <img class="portal__logo" [src]="logoUrl()" crossorigin="anonymous" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
                 } @else {
                   <span class="portal__mark">{{ brandInitial() }}</span>
                 }

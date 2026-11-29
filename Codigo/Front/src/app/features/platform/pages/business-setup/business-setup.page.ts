@@ -535,35 +535,38 @@ export class BusinessSetupPage {
           this.submitting.set(false);
           this.dashboard.invalidateTenants();
           localStorage.setItem(OWNER_TENANT_KEY, result.tenant.tenantId);
-          const finish = () => {
-            this.snackbar.open(result.confirmation.message, undefined, { duration: 4000 });
+          const finish = async (logoWarning?: string) => {
+            const { default: Swal } = await import('sweetalert2');
+            const answer = await Swal.fire({
+              icon: logoWarning ? 'warning' : 'success',
+              title: this.translate.instant(
+                logoWarning ? 'onboarding.logo_upload_failed' : 'onboarding.created_title',
+              ),
+              text: [result.confirmation.message, logoWarning].filter(Boolean).join(' '),
+              footer: this.translate.instant('onboarding.go_business_text'),
+              showCancelButton: true,
+              confirmButtonText: this.translate.instant('onboarding.go_business_confirm'),
+              cancelButtonText: this.translate.instant('onboarding.go_business_cancel'),
+              customClass: { popup: 'ry-swal' },
+            });
             const slug = result.tenant.slug;
-            const goBusiness = window.confirm('¿Deseas ir a la página de tu negocio recién creado?');
-            if (goBusiness) {
-              void this.router.navigateByUrl(`/${slug}`);
-            } else {
-              void this.router.navigateByUrl('/app');
-            }
+            void this.router.navigateByUrl(answer.isConfirmed ? `/${slug}` : '/app');
           };
           const logo = this.logoDataUrl();
           if (logo) {
             this.dashboard.uploadOwnerLogo(result.tenant.tenantId, logo, (result.tenant as { version?: number }).version ?? 1).subscribe({
-              next: () => finish(),
+              next: () => void finish(),
               error: (err) => {
                 const detail = (err as { error?: { error?: { message?: string } } })?.error?.error?.message;
-                this.snackbar.open(
-                  `${this.translate.instant('onboarding.logo_upload_failed')}${detail ? ` ${detail}` : ''}`,
-                  undefined,
-                  { duration: 6000, panelClass: 'snackbar-error' },
-                );
-                finish();
+                const base = this.translate.instant('onboarding.logo_upload_failed');
+                void finish(detail ? `${base} ${detail}` : base);
               },
             });
           } else {
-            finish();
+            void finish();
           }
         },
-        error: (err) => {
+        error: async (err) => {
           this.submitting.set(false);
           const parsed = parseSetupError(err, (key) => this.translate.instant(key));
           const message =
@@ -572,7 +575,14 @@ export class BusinessSetupPage {
               : parsed.message;
           this.serverFields.set(parsed.fields);
           this.submitError.set(message);
-          this.snackbar.open(message, undefined, { duration: 5000, panelClass: 'snackbar-error' });
+          const { default: Swal } = await import('sweetalert2');
+          await Swal.fire({
+            icon: 'error',
+            title: this.translate.instant('onboarding.create_error_title'),
+            text: message,
+            confirmButtonText: this.translate.instant('common.close'),
+            customClass: { popup: 'ry-swal' },
+          });
         },
       });
   }
