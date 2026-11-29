@@ -436,7 +436,7 @@ export class RegisterPage {
    * Inicia el polling para detectar cuando el usuario verifica su número por WhatsApp.
    * Cada 3 segundos consulta el estado del registro pendiente.
    */
-  private startVerificationPolling(): void {
+  protected startVerificationPolling(): void {
     const id = this.verificationToken();
     if (!id) return;
 
@@ -584,29 +584,6 @@ export class RegisterPage {
 
   private delay(ms: number): Promise<void> {
     return new Promise((resolve) => setTimeout(resolve, ms));
-  }
-
-  /**
-   * Abre WhatsApp (app móvil o Web) con el mensaje de verificación predefinido
-   * que incluye el código generado por la aplicación. El usuario solo debe
-   * enviarlo desde su número para que la cuenta quede verificada.
-   */
-  protected openWhatsAppVerification(): void {
-    const code = this.code().trim();
-    const message = this.translate.instant('auth.register.whatsapp_verify_message', { code });
-    const encoded = encodeURIComponent(message);
-    const isMobile = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-    const url = isMobile
-      ? this.whatsappDeepLink()
-      : `https://web.whatsapp.com/send?phone=${this.whatsappBotPhone}&text=${encoded}&app_absent=1`;
-    // Abrir WhatsApp en una nueva pestaña para no salir del registro.
-    const win = window.open(url, '_blank', 'noopener,noreferrer');
-    if (!win) {
-      // Si el navegador bloqueó el popup, navegar en la misma pestaña como fallback.
-      window.location.href = url;
-    }
-    // Iniciar polling para detectar verificación completada por WhatsApp.
-    void this.startVerificationPolling();
   }
 
   /** Enlace wa.me con el código de verificación, sin servicios QR de terceros. */
