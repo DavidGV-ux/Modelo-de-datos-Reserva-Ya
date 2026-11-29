@@ -38,6 +38,7 @@ export interface Tenant {
   brandColor?: string;
   address?: string;
   phone?: string;
+  country?: string;
   settings: TenantConfig;
   bookingStatus: BookingStatus;
   status?: 'active' | 'archived' | 'deleted';
@@ -120,7 +121,9 @@ export interface ServiceSnapshot {
 export interface ClientInfo {
   name: string;
   phone?: string;
+  phoneCountryCode?: string;
   email?: string;
+  documentType?: string;
   documentId?: string;
   habeasDataConsent: boolean;
   habeasDataConsentAt?: string;

@@ -5,6 +5,7 @@ import {
   ClientInfo,
   Currency,
   LanguageCode,
+  Professional,
   Tenant,
 } from '../../shared/models/domain.model';
 
@@ -36,6 +37,7 @@ export interface BackendTenant {
   brandColor?: string;
   address?: string;
   phone?: string;
+  country?: string;
   settings?: BackendTenantConfig;
   bookingStatus: 'active' | 'suspended' | 'migration';
   status?: 'active' | 'archived' | 'deleted';
@@ -49,6 +51,8 @@ export interface BackendClientInfo {
   name?: string;
   phone?: string;
   email?: string;
+  phoneCountryCode?: string;
+  documentType?: string;
   documentId?: string;
   habeasDataConsent?: boolean;
   habeasDataConsentAt?: string;
@@ -118,6 +122,7 @@ export function mapTenant(t: BackendTenant): Tenant {
     coverUrl: t.coverUrl,
     address: t.address,
     phone: t.phone,
+    country: t.country,
     settings: {
       defaultLanguage: language(t.settings?.defaultLanguage),
       activeLanguages: (t.settings?.activeLanguages ?? ['es', 'en']).map(language),
@@ -170,14 +175,16 @@ function mapClientInfo(c?: BackendClientInfo): ClientInfo {
   return {
     name: c?.name ?? '',
     phone: c?.phone,
+    phoneCountryCode: c?.phoneCountryCode,
     email: c?.email,
+    documentType: c?.documentType,
     documentId: c?.documentId,
     habeasDataConsent: Boolean(c?.habeasDataConsent ?? acceptedAt),
     habeasDataConsentAt: acceptedAt,
   };
 }
 
-function resolveAssetUrl(url?: string): string | undefined {
+export function resolveAssetUrl(url?: string): string | undefined {
   if (!url) return undefined;
   const trimmed = url.trim();
   if (!trimmed) return undefined;
@@ -190,6 +197,10 @@ function normalizeBrandColor(value?: string): string | undefined {
   if (!value) return undefined;
   const trimmed = value.trim().toLowerCase();
   return /^#[0-9a-f]{6}$/.test(trimmed) ? trimmed : undefined;
+}
+
+export function mapProfessional(p: Professional): Professional {
+  return { ...p, avatarUrl: resolveAssetUrl(p.avatarUrl) };
 }
 
 export interface TenantMembership {

@@ -347,7 +347,15 @@ export class PayPage implements OnInit {
     const status = result.transaction?.status;
     if (status === 'APPROVED' && !this.leftToResult) {
       this.leftToResult = true;
-      this.goSuccess();
+      const current = this.session();
+      if (!current) {
+        this.goSuccess();
+        return;
+      }
+      // El webhook puede no llegar: reconciliar aquí evita cobros aprobados sin contabilizar.
+      this.payments
+        .confirm(current.tenantId, current.appointmentId, current.token)
+        .subscribe({ next: () => this.goSuccess(), error: () => this.goSuccess() });
     } else if (status) {
       this.snackbar.open('pay.failed', 'OK', { panelClass: 'app-error' });
     }

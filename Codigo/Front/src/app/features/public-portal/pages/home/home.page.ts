@@ -113,7 +113,11 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       <div class="team-grid">
         @for (professional of professionals(); track professional.id) {
           <div class="team-card">
-            <span class="team-card__avatar">{{ professional.name.charAt(0) }}</span>
+            @if (professional.avatarUrl) {
+              <img class="team-card__avatar" [src]="professional.avatarUrl" [alt]="professional.name" loading="lazy" />
+            } @else {
+              <span class="team-card__avatar">{{ professional.name.charAt(0) }}</span>
+            }
             <strong>{{ professional.name }}</strong>
             <span>{{ professional.title }}</span>
           </div>
@@ -394,6 +398,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       justify-content: center;
       font-size: 24px;
       font-weight: 700;
+      object-fit: cover;
     }
 
     .hours-card {

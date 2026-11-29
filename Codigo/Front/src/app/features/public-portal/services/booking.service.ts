@@ -55,7 +55,9 @@ export class BookingService {
           clientInfo: {
             name: request.clientInfo.name,
             phone: request.clientInfo.phone,
+            phoneCountryCode: request.clientInfo.phoneCountryCode,
             email: request.clientInfo.email,
+            documentType: request.clientInfo.documentType,
             documentId: request.clientInfo.documentId,
             habeasDataConsent: true,
             habeasDataConsentAt: new Date().toISOString(),

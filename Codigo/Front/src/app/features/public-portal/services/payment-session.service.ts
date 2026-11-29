@@ -42,4 +42,11 @@ export class PaymentSessionService {
       { session },
     );
   }
+
+  confirm(tenantId: string, appointmentId: string, session: string): Observable<unknown> {
+    return this.api.post(
+      `/public/${encodeURIComponent(tenantId)}/appointments/${encodeURIComponent(appointmentId)}/payment-session/confirm`,
+      { session },
+    );
+  }
 }
