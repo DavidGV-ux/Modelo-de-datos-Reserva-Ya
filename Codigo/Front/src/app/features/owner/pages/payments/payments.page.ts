@@ -10,10 +10,18 @@ import {
 } from '../../../dashboard/services/dashboard.service';
 import { LedgerEntry, Tenant, Currency } from '../../../../shared/models/domain.model';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { periodRange, PaymentPeriod } from '../../../../shared/utils/period-range';
 
 @Component({
   selector: 'app-owner-payments',
-  imports: [MatCardModule, MatTableModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe, MoneyPipe],
+  imports: [
+    MatCardModule,
+    MatTableModule,
+    MatIconModule,
+    MatProgressSpinnerModule,
+    TranslatePipe,
+    MoneyPipe,
+  ],
   template: `
     <div class="pagos">
       <div class="pagos__head">
@@ -21,6 +29,21 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
         @if (tenant(); as t) {
           <p>{{ t.name }} · {{ 'owner.pagos.subtitle' | translate }}</p>
         }
+      </div>
+
+      <div class="pagos__filters">
+        <label>
+          <span>{{ 'owner.pagos.filter_date' | translate }}</span>
+          <input type="date" [value]="filterDate()" (change)="onDateChange($event)" />
+        </label>
+        <label>
+          <span>{{ 'owner.pagos.filter_label' | translate }}</span>
+          <select [value]="period()" (change)="onPeriodChange($event)">
+            @for (option of periods; track option) {
+              <option [value]="option">{{ 'owner.pagos.filter_' + option | translate }}</option>
+            }
+          </select>
+        </label>
       </div>
 
       @if (loading()) {
@@ -162,6 +185,32 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       }
     }
 
+    .pagos__filters {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 12px;
+        color: var(--mat-sys-on-surface-variant);
+      }
+
+      input,
+      select {
+        min-height: 36px;
+        padding: 0 8px;
+        border: 1px solid var(--mat-sys-outline-variant);
+        border-radius: 8px;
+        background: var(--mat-sys-surface);
+        color: var(--mat-sys-on-surface);
+        font: inherit;
+      }
+    }
+
     .pagos__grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
@@ -296,6 +345,14 @@ export class OwnerPaymentsPage implements OnInit {
 
   protected readonly pCols = ['client', 'when', 'advance', 'due', 'pay'];
   protected readonly mCols = ['date', 'ref', 'type', 'amount'];
+  protected readonly periods: PaymentPeriod[] = ['day', 'week', 'month', 'year'];
+
+  private readonly periodSignal = signal<PaymentPeriod>('month');
+  private readonly dateSignal = signal(new Date().toISOString().slice(0, 10));
+  private currentTenantId = '';
+
+  protected readonly period = this.periodSignal.asReadonly();
+  protected readonly filterDate = this.dateSignal.asReadonly();
 
   private readonly tenantSignal = signal<Tenant | null>(null);
   private readonly rowsSignal = signal<OwnerAppointmentRow[]>([]);
@@ -332,28 +389,45 @@ export class OwnerPaymentsPage implements OnInit {
         this.loadingSignal.set(false);
         return;
       }
-      const tenantId = membership.tenantId;
-      this.dashboard.ownerOverview(tenantId).subscribe({
-        next: (overview) => {
-          this.tenantSignal.set(overview.tenant);
-          this.revenueSignal.set(Math.round(overview.revenue * 100) / 100);
-          this.commissionSignal.set(Math.round(overview.commission * 100) / 100);
-          this.movementsSignal.set(overview.movements);
-        },
-        error: () => {
-          this.movementsSignal.set([]);
-        },
-      });
-      this.dashboard.ownerAppointments(tenantId).subscribe({
-        next: (result) => {
-          this.rowsSignal.set(result.rows);
-          this.loadingSignal.set(false);
-        },
-        error: () => {
-          this.rowsSignal.set([]);
-          this.loadingSignal.set(false);
-        },
-      });
+      this.currentTenantId = membership.tenantId;
+      this.load(membership.tenantId);
+    });
+  }
+
+  protected onPeriodChange(event: Event): void {
+    this.periodSignal.set((event.target as HTMLSelectElement).value as PaymentPeriod);
+    this.load(this.currentTenantId);
+  }
+
+  protected onDateChange(event: Event): void {
+    this.dateSignal.set((event.target as HTMLInputElement).value);
+    this.load(this.currentTenantId);
+  }
+
+  private load(tenantId: string): void {
+    if (!tenantId) return;
+    const { from, to } = periodRange(this.periodSignal(), this.dateSignal());
+    this.loadingSignal.set(true);
+    this.dashboard.ownerOverview(tenantId, from, to).subscribe({
+      next: (overview) => {
+        this.tenantSignal.set(overview.tenant);
+        this.revenueSignal.set(Math.round(overview.revenue * 100) / 100);
+        this.commissionSignal.set(Math.round(overview.commission * 100) / 100);
+        this.movementsSignal.set(overview.movements);
+      },
+      error: () => {
+        this.movementsSignal.set([]);
+      },
+    });
+    this.dashboard.ownerAppointments(tenantId, from, to).subscribe({
+      next: (result) => {
+        this.rowsSignal.set(result.rows);
+        this.loadingSignal.set(false);
+      },
+      error: () => {
+        this.rowsSignal.set([]);
+        this.loadingSignal.set(false);
+      },
     });
   }
 

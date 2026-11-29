@@ -14,6 +14,7 @@ import { MatRadioModule } from '@angular/material/radio';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSelectModule } from '@angular/material/select';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -27,6 +28,14 @@ import { WompiCheckoutService } from '../../services/wompi-checkout.service';
 import { Appointment, Professional, Service } from '../../../../shared/models/domain.model';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { BookingIntent } from '../../../../core/http/api-mappers';
+import { noDigitsValidator } from '../../../../shared/utils/text-validation';
+
+interface CountryOption {
+  iso: string;
+  name: string;
+  dial: string;
+  flag: string;
+}
 
 interface SelectionEvent<T> {
   value: T;
@@ -47,6 +56,7 @@ interface WompiCheckoutResult {
     MatFormFieldModule,
     MatInputModule,
     MatCheckboxModule,
+    MatSelectModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
     TranslatePipe,
@@ -161,15 +171,38 @@ interface WompiCheckoutResult {
               <input matInput formControlName="name" autocomplete="name" />
               @if (contactForm.controls['name'].hasError('required')) {
                 <mat-error>{{ 'booking.contact_name' | translate }} *</mat-error>
+              } @else if (contactForm.controls['name'].hasError('noDigits')) {
+                <mat-error>{{ 'booking.contact_name_no_digits' | translate }}</mat-error>
               }
             </mat-form-field>
 
+            <div class="booking-form__phone">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'booking.contact_country' | translate }}</mat-label>
+                <mat-select formControlName="phoneCountry">
+                  @for (country of countries(); track country.iso) {
+                    <mat-option [value]="country.dial">
+                      {{ country.flag }} {{ country.name }} (+{{ country.dial }})
+                    </mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'booking.contact_phone' | translate }}</mat-label>
+                <input matInput formControlName="phone" autocomplete="tel" placeholder="300 000 0000" />
+                @if (contactForm.controls['phone'].hasError('required')) {
+                  <mat-error>{{ 'booking.contact_phone' | translate }} *</mat-error>
+                }
+              </mat-form-field>
+            </div>
+
             <mat-form-field appearance="outline">
-              <mat-label>{{ 'booking.contact_phone' | translate }}</mat-label>
-              <input matInput formControlName="phone" autocomplete="tel" placeholder="+57 300 000 0000" />
-              @if (contactForm.controls['phone'].hasError('required')) {
-                <mat-error>{{ 'booking.contact_phone' | translate }} *</mat-error>
-              }
+              <mat-label>{{ 'booking.contact_document_type' | translate }}</mat-label>
+              <mat-select formControlName="documentType">
+                @for (type of documentTypes; track type) {
+                  <mat-option [value]="type">{{ type }} · {{ 'booking.document_type_' + type | translate }}</mat-option>
+                }
+              </mat-select>
             </mat-form-field>
 
             <mat-form-field appearance="outline">
@@ -380,6 +413,16 @@ interface WompiCheckoutResult {
     }
 
     .booking-form mat-form-field:first-child {
+      @media (min-width: 640px) {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .booking-form__phone {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 8px;
+
       @media (min-width: 640px) {
         grid-column: 1 / -1;
       }
@@ -622,10 +665,20 @@ export class BookingPage implements OnInit {
   protected readonly isPaying = this.paying.asReadonly();
   protected readonly paymentDone = this.payDone.asReadonly();
 
+  protected readonly documentTypes = ['CC', 'TI', 'CE', 'PA', 'RC', 'TL', 'PP'];
+
+  private readonly countriesList = signal<CountryOption[]>([]);
+  protected readonly countries = this.countriesList.asReadonly();
+
   protected readonly contactForm = new FormGroup({
-    name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    name: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, noDigitsValidator],
+    }),
+    phoneCountry: new FormControl('57', { nonNullable: true, validators: [Validators.required] }),
     phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(7)] }),
     email: new FormControl('', { validators: [Validators.email] }),
+    documentType: new FormControl('CC'),
     documentId: new FormControl(''),
     habeasData: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
   });
@@ -654,6 +707,7 @@ export class BookingPage implements OnInit {
     const slug = tenantSlugFromSnapshot(this.route.snapshot);
     if (!slug) return;
     this.tenants.resolve(slug).subscribe((tenant) => {
+      void this.loadCountries(tenant.country ?? 'CO');
       this.data.services(tenant.tenantId).subscribe((s) => this.servicesList.set(s));
 
       const preselected = this.route.snapshot.queryParamMap.get('servicio');
@@ -662,6 +716,27 @@ export class BookingPage implements OnInit {
         if (match) this.applyService(match);
       }
     });
+  }
+
+  private async loadCountries(iso: string): Promise<void> {
+    try {
+      const csc = await import('country-state-city');
+      this.countriesList.set(
+        csc.Country.getAllCountries()
+          .map((c: any) => ({
+            iso: c.isoCode,
+            name: c.name,
+            dial: String(c.phonecode ?? '').replace(/\D/g, ''),
+            flag: c.flag ?? '',
+          }))
+          .filter((c) => c.dial)
+          .sort((a, b) => a.name.localeCompare(b.name, this.locale())),
+      );
+    } catch {
+      this.countriesList.set([{ iso: 'CO', name: 'Colombia', dial: '57', flag: '' }]);
+    }
+    const match = this.countriesList().find((c) => c.iso === iso);
+    if (match) this.contactForm.controls.phoneCountry.setValue(match.dial);
   }
 
   onServiceChange(event: SelectionEvent<string>): void {
@@ -744,9 +819,11 @@ export class BookingPage implements OnInit {
         professionalId: professional.id,
         startTime: slot.start,
         clientInfo: {
-          name: this.contactForm.controls['name'].value,
+          name: this.contactForm.controls['name'].value.trim(),
           phone: this.contactForm.controls['phone'].value,
+          phoneCountryCode: this.contactForm.controls['phoneCountry'].value,
           email: this.contactForm.controls['email'].value || undefined,
+          documentType: this.contactForm.controls['documentType'].value || undefined,
           documentId: this.contactForm.controls['documentId'].value || undefined,
           habeasDataConsent: true,
           habeasDataConsentAt: new Date().toISOString(),
@@ -766,12 +843,11 @@ export class BookingPage implements OnInit {
     const tenant = this.tenant();
     if (!tenant) return;
     const intent = this.booking.paymentIntent();
-    const mode = this.payMode();
-    if (mode === 'advance' || !intent) {
+    if (!intent || intent.chargeMode !== 'hosted') {
       this.payWith(appointment, intent);
       return;
     }
-    this.payments.create(tenant.tenantId, appointment.id, 'full').subscribe({
+    this.payments.create(tenant.tenantId, appointment.id, this.payMode()).subscribe({
       next: (session) => this.payWith(appointment, session.intent, session),
       error: () => this.payWith(appointment, intent),
     });
@@ -788,7 +864,7 @@ export class BookingPage implements OnInit {
       return;
     }
     if (intent.chargeMode === 'hosted' && intent.publicKey && intent.signatureIntegrity) {
-      this.openCheckout(appointment, intent);
+      this.openCheckout(appointment, intent, session);
     } else {
       this.approveDemo(appointment, session);
     }
@@ -822,25 +898,42 @@ export class BookingPage implements OnInit {
       });
   }
 
-  private openCheckout(appointment: Appointment, intent: BookingIntent): void {
+  private openCheckout(
+    appointment: Appointment,
+    intent: BookingIntent,
+    session?: PaymentSessionResult,
+  ): void {
     if (!isPlatformBrowser(this.platformId)) return;
     const tenant = this.tenant();
     const ref = appointment.id;
     this.paying.set(false);
     this.checkout.open(intent).subscribe({
-      next: (result) => this.onWidgetResult(result, tenant?.slug, ref),
+      next: (result) => this.onWidgetResult(result, tenant?.slug, ref, session),
       error: () => {
         this.snackbar.open('common.error', 'OK', { panelClass: 'app-error' });
       },
     });
   }
 
-  private onWidgetResult(result: WompiCheckoutResult, slug: string | undefined, ref: string): void {
+  private onWidgetResult(
+    result: WompiCheckoutResult,
+    slug: string | undefined,
+    ref: string,
+    session?: PaymentSessionResult,
+  ): void {
     const status = result.transaction?.status;
     if (status === 'APPROVED' && !this.leftToConfirmation) {
       this.leftToConfirmation = true;
       this.payDone.set(true);
-      void this.router.navigate(['/', slug, 'confirmacion'], { queryParams: { ref } });
+      const go = () => void this.router.navigate(['/', slug, 'confirmacion'], { queryParams: { ref } });
+      if (!session) {
+        go();
+        return;
+      }
+      // El webhook puede no llegar: reconciliar aquí evita cobros aprobados sin contabilizar.
+      this.payments
+        .confirm(session.tenantId, session.appointmentId, session.token)
+        .subscribe({ next: go, error: go });
     } else if (status) {
       this.snackbar.open('booking.payment_failed_widget', 'OK', { panelClass: 'app-error' });
     }

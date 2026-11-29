@@ -6,6 +6,7 @@ import {
   BackendTenant,
   BackendAppointment,
   mapAppointment,
+  mapProfessional,
   mapTenant,
   TenantMembership,
 } from '../../../core/http/api-mappers';
@@ -289,12 +290,13 @@ export class DashboardService {
       .pipe(map((list) => list.map(mapAppointment)));
   }
 
-  ownerOverview(tenantId: string): Observable<OwnerOverview> {
+  ownerOverview(tenantId: string, from?: string, to?: string): Observable<OwnerOverview> {
     if (environment.useMockBackend) {
       return of(this.mockOverview());
     }
+    const qs = from && to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : '';
     return this.api
-      .get<BackendOwnerOverview>(`/owner/${tenantId}/overview`, tenantId)
+      .get<BackendOwnerOverview>(`/owner/${tenantId}/overview${qs}`, tenantId)
       .pipe(
         map((o) => ({
           tenant: mapTenant(o.tenant),
@@ -380,7 +382,7 @@ export class DashboardService {
     return this.api.get<Service[]>(`/owner/${tenantId}/services`, tenantId);
   }
 
-  ownerAppointments(tenantId: string): Observable<OwnerAppointmentsResult> {
+  ownerAppointments(tenantId: string, from?: string, to?: string): Observable<OwnerAppointmentsResult> {
     if (environment.useMockBackend) {
       const rows = MOCK_APPOINTMENTS.map((a): OwnerAppointmentRow => {
         const advanceAmount =
@@ -396,7 +398,8 @@ export class DashboardService {
       });
       return of({ tenant: MOCK_TENANT, rows });
     }
-    return this.api.get<BackendOwnerAppointmentsResult>(`/owner/${tenantId}/appointments`, tenantId).pipe(
+    const qs = from && to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : '';
+    return this.api.get<BackendOwnerAppointmentsResult>(`/owner/${tenantId}/appointments${qs}`, tenantId).pipe(
       map((r) => ({
         tenant: mapTenant(r.tenant),
         rows: r.rows.map((row) => ({
@@ -473,7 +476,41 @@ export class DashboardService {
       return of(MOCK_PROFESSIONALS);
     }
     const qs = serviceId ? `?serviceId=${encodeURIComponent(serviceId)}` : '';
-    return this.api.get<Professional[]>(`/owner/${tenantId}/professionals${qs}`, tenantId);
+    return this.api
+      .get<Professional[]>(`/owner/${tenantId}/professionals${qs}`, tenantId)
+      .pipe(map((list) => list.map(mapProfessional)));
+  }
+
+  uploadProfessionalPhoto(
+    tenantId: string,
+    professionalId: string,
+    version: number,
+    image: string,
+  ): Observable<Professional> {
+    if (environment.useMockBackend) {
+      return of({ ...MOCK_PROFESSIONALS[0], avatarUrl: image, version: version + 1 } as Professional);
+    }
+    return this.api.put<Professional>(
+      `/owner/${tenantId}/professionals/${professionalId}/photo`,
+      { version, image },
+      tenantId,
+    ).pipe(map(mapProfessional));
+  }
+
+  removeProfessionalPhoto(
+    tenantId: string,
+    professionalId: string,
+    version: number,
+  ): Observable<Professional> {
+    if (environment.useMockBackend) {
+      return of({ ...MOCK_PROFESSIONALS[0], avatarUrl: undefined, version: version + 1 } as Professional);
+    }
+    return this.api
+      .delete<Professional>(
+        `/owner/${tenantId}/professionals/${professionalId}/photo?version=${version}`,
+        tenantId,
+      )
+      .pipe(map(mapProfessional));
   }
 
   updateProfessional(
