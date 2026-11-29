@@ -397,16 +397,18 @@
 
                 <!-- Botón WhatsApp con mensaje predefinido -->
                 <div class="whatsapp-verify">
-                  <button
+                  <a
                     mat-flat-button
                     color="primary"
-                    type="button"
                     class="register-card__submit"
-                    (click)="openWhatsAppVerification()"
+                    [href]="whatsappDeepLink()"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    (click)="startVerificationPolling()"
                   >
                     <mat-icon aria-hidden="true">chat</mat-icon>
                     <span>{{ 'auth.register.whatsapp_verify_button' | translate }}</span>
-                  </button>
+                  </a>
                   <p class="whatsapp-verify__hint">{{ 'auth.register.whatsapp_verify_hint' | translate }}</p>
 
                   <!-- RY-QR-THIRDPARTY-CODE: QR generado en el navegador; el token solo viaja a wa.me -->

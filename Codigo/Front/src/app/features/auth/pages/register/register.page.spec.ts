@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { RegisterPage } from './register.page';
 
@@ -98,6 +98,82 @@ describe('RegisterPage — reanudación tras salir del registro', () => {
     await new Promise((resolve) => setTimeout(resolve, 0));
 
     expect(page.step()).toBe('verified');
+    page.stopVerificationPolling();
+  });
+
+  it('el botón abre wa.me en pestaña nueva con el mensaje predefinido', () => {
+    TestBed.configureTestingModule({
+      imports: [RegisterPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideTranslateService({ lang: 'es', fallbackLang: 'es' }),
+        { provide: AuthService, useValue: { login: () => undefined } },
+        { provide: Router, useValue: { navigateByUrl: async () => true } },
+      ],
+    });
+
+    TestBed.inject(TranslateService).setTranslation('es', {
+      auth: { register: { whatsapp_verify_message: 'Verifica tu cuenta con {{code}}' } },
+    });
+    const fixture = TestBed.createComponent(RegisterPage);
+    const page = fixture.componentInstance as any;
+    page.code.set('RY-abc123');
+    page.step.set('code');
+    fixture.detectChanges();
+
+    const link: HTMLAnchorElement = fixture.nativeElement.querySelector('.whatsapp-verify a');
+    expect(link).toBeTruthy();
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toContain('noopener');
+    expect(link.getAttribute('href')).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
+    expect(decodeURIComponent(link.getAttribute('href') || '')).toContain('Verifica tu cuenta con RY-abc123');
+  });
+
+  it('al completarse la verificación hace login y navega a /app', async () => {
+    const loginCalls: Array<[string, string]> = [];
+    const navigationCalls: Array<[string, { replaceUrl: boolean }]> = [];
+    const loginWithPassword = async (email: string, password: string) => {
+      loginCalls.push([email, password]);
+      return true;
+    };
+    const navigateByUrl = async (url: string, options: { replaceUrl: boolean }) => {
+      navigationCalls.push([url, options]);
+      return true;
+    };
+    TestBed.configureTestingModule({
+      imports: [RegisterPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideTranslateService({ lang: 'es', fallbackLang: 'es' }),
+        { provide: AuthService, useValue: { loginWithPassword, login: () => undefined } },
+        { provide: Router, useValue: { navigateByUrl } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(RegisterPage);
+    const page = fixture.componentInstance as any;
+    const http = TestBed.inject(HttpTestingController);
+    page.verificationToken.set('p2');
+    page.registerEmail.set('ana@test.com');
+    page.registerPassword.set('Secreta123!');
+    page.step.set('code');
+
+    page.startVerificationPolling();
+    http.match((req) => req.url.includes('verify-status')).forEach((req) =>
+      req.flush({ completed: false, verified: false }),
+    );
+    document.dispatchEvent(new Event('visibilitychange'));
+    const pending = http.match((req) => req.url.includes('verify-status'));
+    expect(pending).toHaveLength(1);
+    pending[0].flush({ completed: true, verified: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(loginCalls).toEqual([['ana@test.com', 'Secreta123!']]);
+    expect(navigationCalls).toEqual([['/app', { replaceUrl: true }]]);
     page.stopVerificationPolling();
   });
 });

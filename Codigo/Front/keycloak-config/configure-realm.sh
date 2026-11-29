@@ -82,10 +82,10 @@ if [ -n "$DEFROLE" ]; then
   fi
 fi
 
-say "Client reserwaya-web (público, PKCE)"
+say "Client reserwaya-web (público, PKCE + password grant para el auto-login tras WhatsApp)"
 CLIENT_CFG="{
     \"clientId\": \"reserwaya-web\", \"name\": \"Reserwaya Web\", \"publicClient\": true,
-    \"standardFlowEnabled\": true, \"directAccessGrantsEnabled\": false,
+    \"standardFlowEnabled\": true, \"directAccessGrantsEnabled\": true,
     \"redirectUris\": [\"http://localhost:4200/auth/callback\", \"$FRONT/auth/callback\"],
     \"webOrigins\": [\"http://localhost:4200\", \"$FRONT\"],
     \"attributes\": {\"pkce.code.challenge.method\": \"S256\"}
