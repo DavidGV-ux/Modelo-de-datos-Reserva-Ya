@@ -61,6 +61,11 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
                   {{ appointment.clientInfo.name }} · {{ appointment.serviceSnapshot.name }}
                   · {{ appointment.serviceSnapshot.price | appMoney }}
                 </span>
+                @if (appointment.notes) {
+                  <span matListItemLine class="schedule__notes" [title]="appointment.notes">
+                    {{ 'dashboard.booking_details' | translate }}: {{ appointment.notes }}
+                  </span>
+                }
                 <span matListItemMeta>
                   <button mat-stroked-button (click)="toggleStatus(appointment)">
                     {{ appointment.status === 'completed' ? 'Completed' : 'Done' }}
@@ -134,6 +139,12 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 
     .schedule__panel {
       padding: 8px;
+    }
+
+    .schedule__notes {
+      font-size: 12px;
+      color: var(--mat-sys-on-surface-variant);
+      white-space: normal;
     }
 
     .schedule__empty {

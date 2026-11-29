@@ -6,7 +6,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { Currency } from '../../../../shared/models/domain.model';
 
@@ -117,6 +117,7 @@ export class ServiceDialog {
   protected readonly data = inject<ServiceDialogData>(MAT_DIALOG_DATA);
   private readonly dashboard = inject(DashboardService);
   private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
   private readonly dialogRef = inject(MatDialogRef<ServiceDialog>);
 
   submit(): void {
@@ -134,10 +135,16 @@ export class ServiceDialog {
         currency: this.data.currency,
       })
       .subscribe({
-        next: () => {
+        next: async () => {
           this.submitting.set(false);
           this.dialogRef.close(true);
-          this.snackbar.open('dashboard.service_created', undefined, { duration: 3000 });
+          const { default: Swal } = await import('sweetalert2');
+          await Swal.fire({
+            icon: 'info',
+            title: this.translate.instant('dashboard.service_created_hint'),
+            confirmButtonText: this.translate.instant('common.close'),
+            customClass: { popup: 'ry-swal' },
+          });
         },
         error: (err) => {
           this.submitting.set(false);

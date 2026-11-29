@@ -19,6 +19,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { saveReturnUrl } from '../../../../core/auth/return-url';
 import { TenantService, tenantSlugFromSnapshot } from '../../services/tenant.service';
 import { PortalDataService } from '../../services/portal-data.service';
 import { AvailabilityService, SlotView } from '../../services/availability.service';
@@ -219,13 +220,37 @@ interface WompiCheckoutResult {
               <mat-hint>{{ 'booking.contact_document_hint' | translate }}</mat-hint>
             </mat-form-field>
 
+            <button
+              mat-stroked-button
+              type="button"
+              class="booking-form__details-toggle"
+              (click)="detailsOpen.set(!detailsOpen())"
+            >
+              <mat-icon>{{ detailsOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+              {{ 'booking.details_toggle' | translate }}
+            </button>
+
+            @if (detailsOpen()) {
+              <mat-form-field appearance="outline" class="booking-form__details">
+                <mat-label>{{ 'booking.details_label' | translate }}</mat-label>
+                <textarea
+                  matInput
+                  formControlName="notes"
+                  rows="3"
+                  maxlength="1200"
+                  [placeholder]="'booking.details_placeholder' | translate"
+                ></textarea>
+                <mat-hint>{{ 'booking.details_hint' | translate }}</mat-hint>
+              </mat-form-field>
+            }
+
             @if (!authenticated()) {
               <div class="booking-form__register">
                 <mat-icon>account_circle</mat-icon>
                 <span>
                   <strong>{{ 'booking.register_prompt_title' | translate }}</strong>
                   {{ 'booking.register_prompt' | translate }}
-                  <a class="booking-form__register-link" [routerLink]="['/crear-negocio']">
+                  <a class="booking-form__register-link" [routerLink]="['/crear-cuenta']">
                     {{ 'booking.register_here' | translate }}
                   </a>
                 </span>
@@ -426,6 +451,17 @@ interface WompiCheckoutResult {
       @media (min-width: 640px) {
         grid-column: 1 / -1;
       }
+    }
+
+    .booking-form__details-toggle {
+      grid-column: 1 / -1;
+      justify-self: start;
+      text-align: left;
+      white-space: normal;
+    }
+
+    .booking-form__details {
+      grid-column: 1 / -1;
     }
 
     .booking-form__register {
@@ -665,6 +701,8 @@ export class BookingPage implements OnInit {
   protected readonly isPaying = this.paying.asReadonly();
   protected readonly paymentDone = this.payDone.asReadonly();
 
+  protected readonly detailsOpen = signal(false);
+
   protected readonly documentTypes = ['CC', 'TI', 'CE', 'PA', 'RC', 'TL', 'PP'];
 
   private readonly countriesList = signal<CountryOption[]>([]);
@@ -680,6 +718,7 @@ export class BookingPage implements OnInit {
     email: new FormControl('', { validators: [Validators.email] }),
     documentType: new FormControl('CC'),
     documentId: new FormControl(''),
+    notes: new FormControl('', { nonNullable: true }),
     habeasData: new FormControl(false, { nonNullable: true, validators: [Validators.requiredTrue] }),
   });
 
@@ -703,9 +742,14 @@ export class BookingPage implements OnInit {
   });
   protected readonly fullAmount = computed(() => this.selService()?.price ?? 0);
 
-  ngOnInit(): void {
+  async ngOnInit(): Promise<void> {
     const slug = tenantSlugFromSnapshot(this.route.snapshot);
     if (!slug) return;
+    await this.auth.ready;
+    if (!this.auth.hasAccessToken || !this.auth.isAuthenticated()) {
+      await this.requireAccount();
+      return;
+    }
     this.tenants.resolve(slug).subscribe((tenant) => {
       void this.loadCountries(tenant.country ?? 'CO');
       this.data.services(tenant.tenantId).subscribe((s) => this.servicesList.set(s));
@@ -716,6 +760,29 @@ export class BookingPage implements OnInit {
         if (match) this.applyService(match);
       }
     });
+  }
+
+  /** Reservar exige cuenta: sin sesión se ofrece login o registro y se vuelve aquí. */
+  private async requireAccount(): Promise<void> {
+    if (!isPlatformBrowser(this.platformId)) return;
+    saveReturnUrl(this.router.url);
+    const { default: Swal } = await import('sweetalert2');
+    const answer = await Swal.fire({
+      icon: 'warning',
+      title: this.translate.instant('booking.login_required_title'),
+      text: this.translate.instant('booking.login_required_text'),
+      showCancelButton: true,
+      confirmButtonText: this.translate.instant('booking.login_required_login'),
+      cancelButtonText: this.translate.instant('booking.login_required_register'),
+      allowOutsideClick: false,
+      allowEscapeKey: false,
+      customClass: { popup: 'ry-swal' },
+    });
+    if (answer.isConfirmed) {
+      this.auth.login().subscribe({ error: () => undefined });
+    } else {
+      void this.router.navigateByUrl('/crear-cuenta');
+    }
   }
 
   private async loadCountries(iso: string): Promise<void> {
@@ -803,6 +870,10 @@ export class BookingPage implements OnInit {
   }
 
   pay(): void {
+    if (!this.auth.hasAccessToken || !this.auth.isAuthenticated()) {
+      void this.requireAccount();
+      return;
+    }
     const service = this.selService();
     const professional = this.selProfessional();
     const slot = this.selSlot();
@@ -828,6 +899,7 @@ export class BookingPage implements OnInit {
           habeasDataConsent: true,
           habeasDataConsentAt: new Date().toISOString(),
         },
+        notes: this.contactForm.controls['notes'].value.trim() || undefined,
         source: 'web',
       })
       .subscribe({
