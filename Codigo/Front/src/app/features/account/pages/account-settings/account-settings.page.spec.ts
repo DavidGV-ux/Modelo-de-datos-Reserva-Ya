@@ -1,13 +1,14 @@
-import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
-import { PlatformService } from '../../services/platform.service';
-import { ProfilePage } from './profile.page';
+import { PlatformService } from '../../../../features/platform/services/platform.service';
+import { AccountSettingsPage } from './account-settings.page';
 
-describe('ProfilePage — cambio de datos y verificación por WhatsApp', () => {
+describe('AccountSettingsPage — panel independiente de datos', () => {
   const originalPhone = '+573001112233';
   let saveMeProfile: ReturnType<typeof vi.fn>;
   let startPhoneChange: ReturnType<typeof vi.fn>;
@@ -16,9 +17,10 @@ describe('ProfilePage — cambio de datos y verificación por WhatsApp', () => {
     saveMeProfile = vi.fn(() => of({ phone: originalPhone, city: 'Tunja' }));
     startPhoneChange = vi.fn(() => of({ id: 'pending-1', verificationToken: 'RY-abcdef123456' }));
     TestBed.configureTestingModule({
-      imports: [ProfilePage],
+      imports: [AccountSettingsPage],
       providers: [
         provideNoopAnimations(),
+        provideRouter([]),
         provideTranslateService({ lang: 'es', fallbackLang: 'es' }),
         {
           provide: AuthService,
@@ -44,7 +46,7 @@ describe('ProfilePage — cambio de datos y verificación por WhatsApp', () => {
   });
 
   it('guarda nombre y correo sin iniciar verificación si el número no cambia', async () => {
-    const fixture = TestBed.createComponent(ProfilePage);
+    const fixture = TestBed.createComponent(AccountSettingsPage);
     fixture.detectChanges();
 
     const page = fixture.componentInstance as any;
@@ -65,7 +67,7 @@ describe('ProfilePage — cambio de datos y verificación por WhatsApp', () => {
   });
 
   it('un cambio de número envía el token a WhatsApp sin mostrar el código', async () => {
-    const fixture = TestBed.createComponent(ProfilePage);
+    const fixture = TestBed.createComponent(AccountSettingsPage);
     fixture.detectChanges();
 
     const page = fixture.componentInstance as any;

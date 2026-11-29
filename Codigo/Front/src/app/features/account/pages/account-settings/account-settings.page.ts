@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -9,12 +10,14 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { LocaleSwitcher } from '../../../../shared/components/locale-switcher/locale-switcher.component';
 import { buildWhatsappDeepLink } from '../../../../shared/utils/qr-local';
-import { PlatformService } from '../../services/platform.service';
+import { PlatformService } from '../../../../features/platform/services/platform.service';
 
 @Component({
-  selector: 'app-profile-page',
+  selector: 'app-account-settings-page',
   imports: [
+    RouterLink,
     ReactiveFormsModule,
     MatButtonModule,
     MatCardModule,
@@ -22,115 +25,190 @@ import { PlatformService } from '../../services/platform.service';
     MatIconModule,
     MatInputModule,
     TranslatePipe,
+    LocaleSwitcher,
   ],
   template: `
-    <section class="profile">
-      <header class="profile__head">
-        <h1>{{ 'profile.edit_title' | translate }}</h1>
-        <p>{{ 'profile.edit_note' | translate }}</p>
+    <div class="account">
+      <header class="account__header">
+        <a routerLink="/app" class="account__brand">
+          <span class="account__mark">R</span>
+          <strong>ReservaYa</strong>
+        </a>
+        <div class="account__header-actions">
+          <app-locale-switcher />
+          <a mat-stroked-button routerLink="/app">
+            <mat-icon>arrow_back</mat-icon>
+            <span>{{ 'account.back' | translate }}</span>
+          </a>
+        </div>
       </header>
 
-      @if (verifying()) {
-        <mat-card class="profile__card">
-          <h2>{{ 'profile.verify_title' | translate }}</h2>
-          <p>{{ 'profile.verify_note' | translate }}</p>
-          <p class="profile__token">{{ verificationToken() }}</p>
-          <div class="profile__actions">
-            <a
-              mat-flat-button
-              target="_blank"
-              rel="noopener noreferrer"
-              [href]="whatsappDeepLink()"
-            >
-              <mat-icon>open_in_new</mat-icon>
-              {{ 'profile.verify_send' | translate }}
-            </a>
-            <button mat-stroked-button (click)="resend()" [disabled]="resending()">
-              {{ 'profile.resend' | translate }}
-            </button>
-          </div>
-        </mat-card>
-      } @else {
-        <mat-card class="profile__card">
-          <form [formGroup]="form" (ngSubmit)="save()">
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'profile.name_label' | translate }}</mat-label>
-              <input matInput formControlName="name" autocomplete="name" />
-            </mat-form-field>
+      <main class="account__main">
+        <h1>{{ 'account.title' | translate }}</h1>
+        <p class="account__subtitle">{{ 'account.subtitle' | translate }}</p>
 
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'profile.email_label' | translate }}</mat-label>
-              <input matInput type="email" formControlName="email" autocomplete="email" />
-              @if (form.controls.email.hasError('email')) {
-                <mat-error>{{ 'profile.email_invalid' | translate }}</mat-error>
-              }
-            </mat-form-field>
+        @if (verifying()) {
+          <mat-card class="account__card">
+            <h2>{{ 'account.verify_title' | translate }}</h2>
+            <p>{{ 'account.verify_note' | translate }}</p>
+            <p class="account__token">{{ verificationToken() }}</p>
+            <div class="account__actions">
+              <a
+                mat-flat-button
+                target="_blank"
+                rel="noopener noreferrer"
+                [href]="whatsappDeepLink()"
+              >
+                <mat-icon>open_in_new</mat-icon>
+                {{ 'account.verify_send' | translate }}
+              </a>
+              <button mat-stroked-button (click)="resend()" [disabled]="resending()">
+                {{ 'account.resend' | translate }}
+              </button>
+            </div>
+          </mat-card>
+        } @else {
+          <mat-card class="account__card">
+            <form [formGroup]="form" (ngSubmit)="save()">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'account.name_label' | translate }}</mat-label>
+                <input matInput formControlName="name" autocomplete="name" />
+              </mat-form-field>
 
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'profile.phone_label' | translate }}</mat-label>
-              <input matInput formControlName="phone" autocomplete="tel" />
-              <mat-hint>{{ 'profile.phone_hint' | translate }}</mat-hint>
-            </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'account.email_label' | translate }}</mat-label>
+                <input matInput type="email" formControlName="email" autocomplete="email" />
+                @if (form.controls.email.hasError('email')) {
+                  <mat-error>{{ 'account.email_invalid' | translate }}</mat-error>
+                }
+              </mat-form-field>
 
-            <mat-form-field appearance="outline">
-              <mat-label>{{ 'profile.city_label' | translate }}</mat-label>
-              <input matInput formControlName="city" autocomplete="address-level2" />
-            </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'account.phone_label' | translate }}</mat-label>
+                <input matInput formControlName="phone" autocomplete="tel" />
+                <mat-hint>{{ 'account.phone_hint' | translate }}</mat-hint>
+              </mat-form-field>
 
-            <p class="profile__note">{{ 'profile.phone_change_note' | translate }}</p>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'account.city_label' | translate }}</mat-label>
+                <input matInput formControlName="city" autocomplete="address-level2" />
+              </mat-form-field>
 
-            <button mat-flat-button type="submit" [disabled]="saving()">
-              {{ 'profile.save' | translate }}
-            </button>
-          </form>
-        </mat-card>
-      }
-    </section>
+              <p class="account__note">{{ 'account.phone_change_note' | translate }}</p>
+
+              <button mat-flat-button type="submit" [disabled]="saving()">
+                {{ 'account.save' | translate }}
+              </button>
+            </form>
+          </mat-card>
+        }
+      </main>
+    </div>
   `,
   styles: `
-    .profile__head h1 {
+    .account {
+      min-height: 100vh;
+      background: var(--mat-sys-surface-container-low);
+    }
+
+    .account__header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 12px 24px;
+      background: var(--mat-sys-surface);
+      border-bottom: 1px solid var(--mat-sys-outline-variant);
+      box-sizing: border-box;
+    }
+
+    .account__brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .account__mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--mat-sys-primary);
+      color: var(--mat-sys-on-primary);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+
+    .account__header-actions {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .account__main {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 32px 24px 64px;
+    }
+
+    .account__main h1 {
       margin: 0 0 8px;
       font-size: 28px;
     }
 
-    .profile__head p {
+    .account__subtitle {
       margin: 0 0 24px;
       color: var(--mat-sys-on-surface-variant);
     }
 
-    .profile__card {
-      max-width: 560px;
+    .account__card {
       padding: 24px;
     }
 
-    .profile__card form {
+    .account__card form {
       display: flex;
       flex-direction: column;
       gap: 12px;
     }
 
-    .profile__note {
+    .account__card h2 {
+      margin: 0 0 12px;
+      font-size: 20px;
+    }
+
+    .account__note {
       color: var(--mat-sys-on-surface-variant);
       font-size: 13px;
       margin: 0;
     }
 
-    .profile__token {
+    .account__token {
       font-family: monospace;
       font-size: 18px;
       letter-spacing: 1px;
       word-break: break-all;
     }
 
-    .profile__actions {
+    .account__actions {
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
     }
+
+    @media (max-width: 600px) {
+      .account__header {
+        padding: 12px 16px;
+      }
+      .account__main {
+        padding: 24px 16px 48px;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ProfilePage implements OnInit, OnDestroy {
+export class AccountSettingsPage implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly platform = inject(PlatformService);
@@ -190,7 +268,7 @@ export class ProfilePage implements OnInit, OnDestroy {
         value.phone.replace(/[^0-9]/g, '') !== this.originalPhone().replace(/[^0-9]/g, '');
       if (!phoneChanged) {
         await firstValueFrom(this.platform.saveMeProfile(value));
-        this.notify('profile.saved');
+        this.notify('account.saved');
         return;
       }
 
@@ -204,7 +282,7 @@ export class ProfilePage implements OnInit, OnDestroy {
       this.verifying.set(true);
       this.startPolling();
     } catch {
-      this.notify('profile.error');
+      this.notify('account.error');
     } finally {
       this.saving.set(false);
     }
@@ -218,9 +296,9 @@ export class ProfilePage implements OnInit, OnDestroy {
         this.platform.resendPhoneChange(this.pendingId(), this.form.controls.phone.value),
       );
       this.verificationToken.set(resent.verificationToken);
-      this.notify('profile.resend_done');
+      this.notify('account.resend_done');
     } catch {
-      this.notify('profile.error');
+      this.notify('account.error');
     } finally {
       this.resending.set(false);
     }
@@ -241,14 +319,14 @@ export class ProfilePage implements OnInit, OnDestroy {
         this.stopPolling();
         this.verifying.set(false);
         await this.ngOnInit();
-        this.notify('profile.phone_verified');
+        this.notify('account.phone_verified');
       } else if (status.expired || status.codeExpired) {
         this.stopPolling();
-        this.notify('profile.code_expired');
+        this.notify('account.code_expired');
       }
     } catch {
       this.stopPolling();
-      this.notify('profile.error');
+      this.notify('account.error');
     } finally {
       this.polling = false;
     }
