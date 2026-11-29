@@ -394,6 +394,7 @@ db.createCollection("appointments", {
         },
         commission_rate_snapshot: rateSchema,
         plan_id_snapshot: { bsonType: "objectId" },
+        notes: { bsonType: "string", maxLength: 1200 },
         idempotency_key: { bsonType: "string", minLength: 1 },
         source: {
           bsonType: "string",
