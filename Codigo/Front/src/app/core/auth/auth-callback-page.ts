@@ -20,6 +20,6 @@ export class AuthCallbackPage implements OnInit {
   private readonly router = inject(Router);
 
   ngOnInit(): void {
-    void this.auth.ready.then(() => this.router.navigateByUrl('/'));
+    void this.auth.ready.then(() => this.router.navigateByUrl('/app'));
   }
 }

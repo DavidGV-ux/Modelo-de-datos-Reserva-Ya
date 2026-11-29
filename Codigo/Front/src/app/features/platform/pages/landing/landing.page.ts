@@ -8,6 +8,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SeoService } from '../../../../core/seo/seo.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import {
   PlatformService,
   PlatformTenant,
@@ -41,10 +42,12 @@ import {
           <a mat-stroked-button size="large" routerLink="/" fragment="negocios">
             {{ 'landing.browse_services' | translate }}
           </a>
-          <a mat-flat-button size="large" routerLink="/crear-cuenta" class="hero__register">
-            <mat-icon>person_add</mat-icon>
-            {{ 'landing.cta_register' | translate }}
-          </a>
+          @if (!auth.isAuthenticated()) {
+            <a mat-flat-button size="large" routerLink="/crear-cuenta" class="hero__register">
+              <mat-icon>person_add</mat-icon>
+              {{ 'landing.cta_register' | translate }}
+            </a>
+          }
         </div>
         <dl class="hero__stats">
           <div class="hero__stat">
@@ -461,6 +464,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LandingPage implements OnInit {
+  protected readonly auth = inject(AuthService);
   private readonly platform = inject(PlatformService);
   private readonly seo = inject(SeoService);
   private readonly translate = inject(TranslateService);

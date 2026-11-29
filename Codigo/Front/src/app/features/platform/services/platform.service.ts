@@ -159,12 +159,35 @@ export class PlatformService {
     return this.api.get<{ profile: UserProfile | null }>('/me/profile').pipe(map((r) => r.profile ?? null));
   }
 
-  saveMeProfile(payload: { phone: string; city: string }): Observable<UserProfile> {
+  saveMeProfile(payload: {
+    phone: string;
+    city?: string;
+    name?: string;
+    email?: string;
+  }): Observable<UserProfile> {
     if (environment.useMockBackend) {
-      return of({ phone: payload.phone, city: payload.city });
+      return of({ phone: payload.phone, city: payload.city ?? '' });
     }
     return this.api
       .put<{ profile: UserProfile }>('/me/profile', payload)
       .pipe(map((r) => r.profile));
+  }
+
+  /** Inicia el cambio de número: el código viaja solo por WhatsApp. */
+  startPhoneChange(phone: string): Observable<{ id: string; verificationToken: string }> {
+    return this.api.post('/me/profile/phone/change', { phone });
+  }
+
+  resendPhoneChange(id: string, phone?: string): Observable<{ id: string; verificationToken: string }> {
+    return this.api.post('/me/profile/phone/resend', { id, ...(phone ? { phone } : {}) });
+  }
+
+  phoneChangeStatus(id: string): Observable<{
+    verified: boolean;
+    completed: boolean;
+    expired: boolean;
+    codeExpired: boolean;
+  }> {
+    return this.api.get(`/me/profile/phone/status/${encodeURIComponent(id)}`);
   }
 }
