@@ -13,13 +13,13 @@ Proyecto de Ingeniería de Software I (UPTC Sogamoso). ReservaYa es una platafor
 
 ## Integración continua
 
-El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada push a `main` y en cada Pull Request. El job `validar`:
+El workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en cada push a `main` y en cada Pull Request con tres jobs:
 
-1. Instala dependencias con `npm ci`.
-2. Compila y verifica tipos con `npm run build`.
-3. Ejecuta las pruebas unitarias con `vitest run test/unit`.
+- `validar`: compila el Back (`npm run build`) y corre sus pruebas unitarias.
+- `front (test + build)`: ejecuta las pruebas y compila la app Angular.
+- `scan-secrets`: busca secretos versionados con gitleaks.
 
-Para reproducirlo localmente:
+Para reproducir los jobs del Back localmente:
 
 ```bash
 cd Codigo/Back
@@ -27,3 +27,7 @@ npm ci
 npm run build
 npx vitest run test/unit
 ```
+
+## Operaciones
+
+El [runbook de infraestructura](Codigo/Back/docs/RUNBOOK-INFRA.md) documenta despliegue, rollback, backups, credenciales, monitoreo y troubleshooting.
