@@ -161,7 +161,8 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
   styles: `
     .hero {
       background:
-        radial-gradient(1200px 400px at 80% -10%, color-mix(in srgb, var(--mat-sys-primary) 18%, transparent), transparent),
+        radial-gradient(900px 360px at 12% 0%, color-mix(in srgb, var(--mat-sys-tertiary) 12%, transparent), transparent),
+        radial-gradient(1200px 400px at 80% -10%, color-mix(in srgb, var(--tenant-brand, var(--mat-sys-primary)) 18%, transparent), transparent),
         var(--mat-sys-surface);
       border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
@@ -180,7 +181,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
     .hero__badge {
       padding: 4px 14px;
       border-radius: 999px;
-      background: var(--mat-sys-primary-container);
+      background: color-mix(in srgb, var(--tenant-brand, var(--mat-sys-primary)) 14%, var(--mat-sys-surface));
       color: var(--mat-sys-on-primary-container);
       font-weight: 600;
       font-size: 13px;
@@ -333,6 +334,11 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       gap: 20px;
     }
 
+    .service-card {
+      border-radius: var(--ry-radius-lg);
+      box-shadow: var(--ry-shadow-soft);
+    }
+
     .service-card mat-card-actions {
       display: flex;
       align-items: center;
@@ -357,8 +363,9 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 
     .team-card {
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--ry-radius-lg);
       padding: 24px;
+      box-shadow: var(--ry-shadow-soft);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -370,8 +377,8 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       width: 64px;
       height: 64px;
       border-radius: 50%;
-      background: var(--mat-sys-tertiary-container);
-      color: var(--mat-sys-on-tertiary-container);
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -383,7 +390,8 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       max-width: 560px;
       margin: 0 auto;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 16px;
+      border-radius: var(--ry-radius-lg);
+      box-shadow: var(--ry-shadow-soft);
       overflow: hidden;
     }
 
@@ -430,7 +438,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
         font-size: 40px;
         width: 40px;
         height: 40px;
-        color: var(--mat-sys-primary);
+        color: var(--tenant-brand, var(--mat-sys-primary));
       }
     }
 

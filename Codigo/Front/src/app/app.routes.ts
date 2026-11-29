@@ -38,6 +38,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'cookies',
+        loadComponent: () =>
+          import('./features/platform/pages/cookie-policy/cookie-policy.page').then(
+            (m) => m.CookiePolicyPage,
+          ),
+      },
+      {
         path: 'crear-cuenta',
         loadComponent: () =>
           import('./features/auth/pages/register/register.page').then((m) => m.RegisterPage),

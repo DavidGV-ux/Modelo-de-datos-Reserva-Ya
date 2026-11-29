@@ -35,11 +35,54 @@
   "footer": {
     "about": "Plataforma de reservas con pago integrado para negocios de servicios por turno.",
     "rights": "Todos los derechos reservados.",
+    "privacy": "Privacidad",
+    "terms": "Términos",
+    "cookies": "Cookies",
+    "legal": "Enlaces legales",
     "privacy_full": "Política de Privacidad y Tratamiento de Datos Personales (Habeas Data)",
-    "terms_full": "Términos y Condiciones del Servicio"
+    "terms_full": "Términos y Condiciones del Servicio",
+    "cookies_full": "Política de Cookies y Almacenamiento Local"
   },
   "privacy": {
     "back": "Volver al sitio principal"
+  },
+  "cookies": {
+    "back": "Volver al sitio principal",
+    "badge": "Tu privacidad",
+    "title": "Política de Cookies y Almacenamiento Local",
+    "updated": "Última actualización: 29 de noviembre de 2026",
+    "intro": "ReservaYa guarda en tu navegador solo lo necesario para que el sitio funcione. Nada de analítica ni publicidad se activa sin que tú lo elijas. Puedes cambiar tu decisión cuando quieras.",
+    "current": "Tu elección actual",
+    "levels": {
+      "necessary": {
+        "title": "Necesarias",
+        "text": "Permiten iniciar sesión, recordar el idioma, el tenant y tu decisión de consentimiento. No se pueden desactivar porque sin ellas la plataforma no funciona."
+      },
+      "preferences": {
+        "title": "Preferencias",
+        "text": "Recuerdan ajustes del sitio, como la vista del panel o las opciones de tu negocio. Se activan solo si eliges este nivel o uno superior."
+      },
+      "analytics": {
+        "title": "Analítica",
+        "text": "Nos ayudan a entender qué secciones se usan para mejorar ReservaYa. Se activan únicamente con tu consentimiento y pueden revocarse."
+      },
+      "advertising": {
+        "title": "Publicidad completa",
+        "text": "Permiten medir campañas y mostrar contenidos comerciales relevantes. Hoy ReservaYa no carga scripts publicitarios; este nivel queda preparado para cuando se activen, siempre con tu autorización expresa."
+      }
+    },
+    "manage_title": "Cambiar preferencias",
+    "manage_text": "Puedes volver a abrir el aviso y elegir otro nivel. Al hacerlo se borra tu elección anterior y el banner aparece de nuevo.",
+    "manage_button": "Revisar opciones",
+    "banner": {
+      "title": "Tu privacidad, en simple",
+      "text": "Usamos almacenamiento local para recordar tu idioma y sesión. Elige solo lo necesario o activa niveles adicionales.",
+      "necessary": "Solo necesarias",
+      "preferences": "Preferencias",
+      "analytics": "Analítica",
+      "all": "Aceptar todas",
+      "policy": "Ver política de cookies"
+    }
   },
   "home": {
     "hero_title": "Tu cita en minutos, sin cruces de horario",

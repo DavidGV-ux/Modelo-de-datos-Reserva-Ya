@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "project": {
+    "name": "reserwaya",
+    "productType": null,
+    "stack": []
+  },
+  "sources": {
+    "tokens": [],
+    "components": [],
+    "assets": [
+      "src/assets"
+    ],
+    "instructions": []
+  },
+  "design": {
+    "colorMode": "unknown",
+    "colors": {},
+    "typography": {},
+    "spacing": {},
+    "radius": {},
+    "shadows": {},
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [
+      "Mantener la esencia simple y los colores verde/cian de ReservaYa",
+      "Respetar el color de marca y el logo configurados por cada tenant",
+      "Ofrecer consentimiento escalonado: necesarias, preferencias, analítica y publicidad"
+    ],
+    "avoid": [
+      "Rediseños densos o nuevas librerías visuales",
+      "Quitar la personalización de marca existente en el panel del dueño"
+    ]
+  },
+  "decisions": [
+    "Reutilizar los tokens de Angular Material ya definidos en src/styles.scss",
+    "Aplicar el color del tenant en layout, home, pago y vista previa de personalización"
+  ],
+  "evidence": [],
+  "generatedAt": "2026-11-29T17:41:21.430Z"
+}

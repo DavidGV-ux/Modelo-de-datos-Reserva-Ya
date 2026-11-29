@@ -64,7 +64,7 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
 
             <div class="logo-preview" [class.logo-preview--empty]="!branding()?.logoUrl">
               @if (branding()?.logoUrl; as logoUrl) {
-                <img [src]="logoUrl" [alt]="branding()?.name" />
+                <img [src]="logoUrl" alt="" [attr.alt]="branding()?.name" />
               } @else {
                 <mat-icon>storefront</mat-icon>
               }
@@ -138,8 +138,10 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
                   <button
                     type="button"
                     class="color-presets__swatch"
+                    [class.color-presets__swatch--on]="selectedColor() === color"
                     [style.background]="color"
                     [attr.aria-label]="color"
+                    [attr.aria-pressed]="selectedColor() === color"
                     (click)="setColor(color)"
                   ></button>
                 }
@@ -149,7 +151,7 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
             <div class="brand-preview" [style.--preview-brand]="selectedColor()">
               <div class="brand-preview__bar">
                 @if (branding()?.logoUrl; as logoUrl) {
-                  <img class="brand-preview__logo" [src]="logoUrl" [alt]="branding()?.name" />
+                  <img class="brand-preview__logo" [src]="logoUrl" alt="" [attr.alt]="branding()?.name" />
                 } @else {
                   <span class="brand-preview__mark" [style.background]="selectedColor()" [style.color]="previewOnColor()">
                     {{ branding()?.name?.charAt(0) }}
@@ -359,6 +361,11 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
         cursor: pointer;
         box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
       }
+
+      &__swatch--on {
+        border-color: var(--mat-sys-primary);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--mat-sys-primary) 28%, transparent);
+      }
     }
 
     .brand-preview {
@@ -372,6 +379,7 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
         align-items: center;
         gap: 10px;
         padding: 12px 16px;
+        border-top: 3px solid var(--preview-brand, var(--mat-sys-primary));
         border-bottom: 1px solid var(--mat-sys-outline-variant);
       }
 

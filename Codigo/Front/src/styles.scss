@@ -16,6 +16,16 @@ html {
       density: 0,
     )
   );
+
+  /* Formas suaves compartidas: mantiene Material, solo redondea el conjunto. */
+  --mat-sys-corner-large: 20px;
+  --mat-sys-corner-large-end: 0 20px 20px 0;
+  --mat-sys-corner-large-start: 20px 0 0 20px;
+  --mat-sys-corner-large-top: 20px 20px 0 0;
+  --mat-sys-corner-medium: 14px;
+  --mat-sys-corner-small: 10px;
+  --ry-radius-lg: 28px;
+  --ry-shadow-soft: 0 18px 42px -28px color-mix(in srgb, var(--mat-sys-primary) 60%, transparent);
 }
 
 html,

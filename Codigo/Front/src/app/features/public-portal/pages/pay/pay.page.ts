@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -16,6 +16,7 @@ import { WompiCheckoutService } from '../../services/wompi-checkout.service';
 import { Appointment } from '../../../../shared/models/domain.model';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { BookingIntent } from '../../../../core/http/api-mappers';
+import { contrastColor, normalizeBrandColor } from '../../../../shared/utils/color';
 
 @Component({
   selector: 'app-pay-page',
@@ -28,7 +29,12 @@ import { BookingIntent } from '../../../../core/http/api-mappers';
     MoneyPipe,
   ],
   template: `
-    <div class="pay">
+    <div
+      class="pay"
+      [style.--tenant-brand]="brandColor()"
+      [style.--mat-sys-primary]="brandColor()"
+      [style.--mat-sys-on-primary]="brandOnColor()"
+    >
       @if (error(); as message) {
         <mat-card class="pay__card">
           <mat-icon class="pay__icon pay__icon--muted">link_off</mat-icon>
@@ -114,13 +120,15 @@ import { BookingIntent } from '../../../../core/http/api-mappers';
       flex-direction: column;
       align-items: center;
       gap: 8px;
+      border-radius: var(--ry-radius-lg);
+      box-shadow: var(--ry-shadow-soft);
     }
 
     .pay__icon {
       font-size: 64px;
       width: 64px;
       height: 64px;
-      color: var(--mat-sys-primary);
+      color: var(--tenant-brand, var(--mat-sys-primary));
     }
 
     .pay__icon--muted {
@@ -151,7 +159,7 @@ import { BookingIntent } from '../../../../core/http/api-mappers';
     }
 
     .pay__row--total strong {
-      color: var(--mat-sys-primary);
+      color: var(--tenant-brand, var(--mat-sys-primary));
       font-size: 20px;
     }
 
@@ -168,8 +176,8 @@ import { BookingIntent } from '../../../../core/http/api-mappers';
     }
 
     .pay__mode--active {
-      border-color: var(--mat-sys-primary);
-      color: var(--mat-sys-primary);
+      border-color: var(--tenant-brand, var(--mat-sys-primary));
+      color: var(--tenant-brand, var(--mat-sys-primary));
     }
 
     .pay__timer {
@@ -214,6 +222,10 @@ export class PayPage implements OnInit {
   private readonly translate = inject(TranslateService);
 
   protected readonly tenant = this.tenants.currentTenant;
+  protected readonly brandColor = computed(() => normalizeBrandColor(this.tenant()?.brandColor));
+  protected readonly brandOnColor = computed(() =>
+    this.brandColor() ? contrastColor(this.brandColor()!) : null,
+  );
   protected readonly session = signal<PaymentSessionResult | null>(null);
   protected readonly appointment = signal<Appointment | null>(null);
   protected readonly selectedMode = signal<'advance' | 'full'>('advance');
