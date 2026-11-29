@@ -16,16 +16,24 @@ describe('auth401Interceptor', () => {
   let http: HttpTestingController;
   let refreshToken: ReturnType<typeof vi.fn>;
   let logout: ReturnType<typeof vi.fn>;
+  let authCreations: number;
 
   beforeEach(() => {
     refreshToken = vi.fn(async () => {});
     logout = vi.fn();
+    authCreations = 0;
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(withInterceptors([auth401Interceptor])),
         provideHttpClientTesting(),
         { provide: OAuthService, useValue: { refreshToken, getAccessToken: () => 'fresh' } },
-        { provide: AuthService, useValue: { logout } },
+        {
+          provide: AuthService,
+          useFactory: () => {
+            authCreations += 1;
+            return { logout };
+          },
+        },
         { provide: Router, useValue: { navigate: vi.fn() } },
       ],
     });
@@ -48,6 +56,16 @@ describe('auth401Interceptor', () => {
     await expect(result).resolves.toEqual([]);
     expect(refreshToken).toHaveBeenCalledTimes(1);
     expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('no instancia AuthService en peticiones ajenas al API (discovery OIDC en SSR)', async () => {
+    const discovery = 'https://issuer.example.com/.well-known/openid-configuration';
+    const result = firstValueFrom(TestBed.inject(HttpClient).get(discovery));
+    http.expectOne(discovery).flush('no', { status: 401, statusText: 'Unauthorized' });
+
+    await expect(result).rejects.toBeDefined();
+    expect(authCreations).toBe(0);
+    expect(refreshToken).not.toHaveBeenCalled();
   });
 
   it('cierra sesión cuando el refresh falla', async () => {
