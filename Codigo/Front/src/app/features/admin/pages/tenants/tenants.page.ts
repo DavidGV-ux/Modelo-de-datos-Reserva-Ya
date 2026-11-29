@@ -137,7 +137,7 @@ import { PaymentPeriod, periodRange } from '../../../../shared/utils/period-rang
             <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.settlement_reasons' | translate }}</th>
             <td mat-cell *matCellDef="let s">
               @for (reason of s.reasons; track reason) {
-                <mat-chip class="tenants__chip--reason">{{ reason }}</mat-chip>
+                <mat-chip class="tenants__chip--reason">{{ 'dashboard.settlement_reason_' + reason | translate }}</mat-chip>
               } @empty {
                 <span class="tenants__muted">{{ 'dashboard.settlement_none' | translate }}</span>
               }
