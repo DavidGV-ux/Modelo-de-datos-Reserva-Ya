@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { AdminTenantsPage } from './tenants.page';
@@ -64,6 +64,35 @@ describe('AdminTenantsPage — cuentas bancarias, filtros y detalle', () => {
     page.onPeriodChange({ target: { value: 'week' } });
 
     expect(adminSettlements).toHaveBeenCalledWith('2026-11-09', '2026-11-15');
+    fixture.destroy();
+  });
+
+  it('muestra los motivos de liquidación traducidos', () => {
+    adminSettlements.mockReturnValueOnce(
+      of([
+        {
+          tenantId: 't1',
+          slug: 'negocio-uno',
+          name: 'Negocio Uno',
+          currency: 'COP',
+          completedAppointments: 0,
+          approvedTransactions: 1,
+          income: 38000,
+          refunds: 0,
+          net: 38000,
+          reasons: ['unlinked_payment'],
+        },
+      ]) as any,
+    );
+    TestBed.inject(TranslateService).setTranslation('es', {
+      dashboard: { settlement_reason_unlinked_payment: 'Pago aprobado sin cita completada' },
+    });
+    const fixture = TestBed.createComponent(AdminTenantsPage);
+    fixture.detectChanges();
+    const text: string = fixture.nativeElement.textContent;
+
+    expect(text).toContain('Pago aprobado sin cita completada');
+    expect(text).not.toContain('unlinked_payment');
     fixture.destroy();
   });
 
