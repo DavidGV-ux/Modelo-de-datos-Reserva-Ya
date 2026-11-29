@@ -1,5 +1,5 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
-import { inject } from '@angular/core';
+import { Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { OAuthService } from 'angular-oauth2-oidc';
 import { catchError, from, switchMap, throwError } from 'rxjs';
@@ -10,7 +10,9 @@ import { environment } from '../config/environment';
 let refreshInFlight: Promise<unknown> | null = null;
 
 export const auth401Interceptor: HttpInterceptorFn = (req, next) => {
-  const auth = inject(AuthService);
+  // No inyectar AuthService aquí: su constructor dispara la discovery de OIDC
+  // y en SSR esa petición vuelve a pasar por este interceptor (ciclo NG0200).
+  const injector = inject(Injector);
   const oauth = inject(OAuthService);
   const router = inject(Router);
 
@@ -36,7 +38,7 @@ export const auth401Interceptor: HttpInterceptorFn = (req, next) => {
           return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
         }),
         catchError(() => {
-          auth.logout();
+          injector.get(AuthService).logout();
           void router.navigate(['/']);
           return throwError(() => err);
         }),
