@@ -37,6 +37,9 @@ export interface Tenant {
   phone?: string;
   settings: TenantConfig;
   bookingStatus: BookingStatus;
+  status?: 'active' | 'archived' | 'deleted';
+  archivedAt?: string | null;
+  deletedAt?: string | null;
   version: number;
 }
 

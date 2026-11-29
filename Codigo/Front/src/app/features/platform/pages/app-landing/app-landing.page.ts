@@ -1,15 +1,24 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatIconModule } from '@angular/material/icon';
-import { TranslatePipe } from '@ngx-translate/core';
+import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { USER_ROLES } from '../../../../core/auth/roles';
+import { DashboardService } from '../../../dashboard/services/dashboard.service';
 
 @Component({
   selector: 'app-app-landing',
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe],
+  imports: [
+    RouterLink,
+    MatButtonModule,
+    MatCardModule,
+    MatIconModule,
+    MatSnackBarModule,
+    TranslatePipe,
+  ],
   template: `
     <section class="home">
       <header class="home__head">
@@ -172,8 +181,29 @@ import { USER_ROLES } from '../../../../core/auth/roles';
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class AppLandingPage {
+export class AppLandingPage implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly dashboard = inject(DashboardService);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
+
+  ngOnInit(): void {
+    const token = this.route.snapshot.queryParamMap.get('tenantAction');
+    const tenantId = this.route.snapshot.queryParamMap.get('tenantId');
+    if (!token || !tenantId) return;
+
+    this.dashboard.confirmTenantLifecycle(tenantId, token).subscribe({
+      next: () => this.finishConfirmation('dashboard.lifecycle_sent'),
+      error: () => this.finishConfirmation('dashboard.lifecycle_error'),
+    });
+  }
+
+  private finishConfirmation(messageKey: string): void {
+    this.snackbar.open(this.translate.instant(messageKey), undefined, { duration: 5000 });
+    void this.router.navigate(['/app'], { replaceUrl: true });
+  }
 
   protected readonly dashboardRoute = computed(() => {
     if (this.auth.hasRole(USER_ROLES.ADMIN)) return '/app/admin';

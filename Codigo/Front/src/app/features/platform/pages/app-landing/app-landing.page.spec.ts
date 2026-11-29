@@ -4,6 +4,8 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { USER_ROLES } from '../../../../core/auth/roles';
+import { of } from 'rxjs';
+import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { AppLandingPage } from './app-landing.page';
 
 describe('AppLandingPage — inicio tras iniciar sesión', () => {
@@ -18,6 +20,12 @@ describe('AppLandingPage — inicio tras iniciar sesión', () => {
           provide: AuthService,
           useValue: {
             hasRole: (role: string) => role === USER_ROLES.OWNER,
+          },
+        },
+        {
+          provide: DashboardService,
+          useValue: {
+            confirmTenantLifecycle: () => of({ status: 'archived' }),
           },
         },
       ],

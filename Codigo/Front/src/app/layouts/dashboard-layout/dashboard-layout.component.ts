@@ -10,12 +10,12 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { BUSINESS_ROLES, USER_ROLES, bestBusinessRole, type BusinessRole } from '../../core/auth/roles';
+import { BUSINESS_ROLES, bestBusinessRole, type BusinessRole } from '../../core/auth/roles';
 import { LocaleSwitcher } from '../../shared/components/locale-switcher/locale-switcher.component';
 import { DashboardService } from '../../features/dashboard/services/dashboard.service';
 import { TenantMembership } from '../../core/http/api-mappers';
 
-type PanelId = 'owner' | 'professional' | 'client' | 'admin';
+type PanelId = 'home' | 'owner' | 'professional' | 'client' | 'admin';
 
 interface MenuLink {
   label: string;
@@ -69,9 +69,11 @@ interface MenuLink {
 
       <mat-sidenav-content class="shell__content">
         <mat-toolbar class="shell__toolbar">
-          <span class="shell__role">
-            {{ roleLabel() | translate }}
-          </span>
+          @if (panel() !== 'home') {
+            <span class="shell__role">
+              {{ roleLabel() | translate }}
+            </span>
+          }
 
           @if (isBusinessPanel()) {
             @if (allBusinesses().length > 1) {
@@ -82,12 +84,17 @@ interface MenuLink {
               </button>
               <mat-menu #bizMenu="matMenu" xPosition="after">
                 @for (biz of allBusinesses(); track biz.tenantId) {
-                  <button mat-menu-item (click)="switchTenant(biz)">
+                  <button mat-menu-item [disabled]="biz.status !== 'active'" (click)="switchTenant(biz)">
                     <mat-icon>
                       {{ biz.tenantId === activeBusiness()?.tenantId ? 'check' : 'storefront' }}
                     </mat-icon>
                     <span>{{ biz.name }}</span>
                     <span class="shell__biz-role">{{ ('dashboard.business_role_' + biz.role) | translate }}</span>
+                    @if (biz.status && biz.status !== 'active') {
+                      <span class="shell__biz-status">
+                        {{ ('dashboard.business_status_' + biz.status) | translate }}
+                      </span>
+                    }
                   </button>
                 }
               </mat-menu>
@@ -244,6 +251,13 @@ interface MenuLink {
       opacity: 0.6;
     }
 
+    .shell__biz-status {
+      margin-left: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--mat-sys-error);
+    }
+
     .shell__spacer {
       flex: 1;
     }
@@ -287,7 +301,7 @@ export class DashboardLayout implements OnInit {
 
   protected readonly allBusinesses = signal<TenantMembership[]>([]);
   protected readonly activeBusiness = signal<TenantMembership | null>(null);
-  protected readonly panel = signal<PanelId>('client');
+  protected readonly panel = signal<PanelId>('home');
 
   protected readonly visibleLinks = computed<MenuLink[]>(() => [
     ...MENU[this.panel()],
@@ -339,8 +353,9 @@ export class DashboardLayout implements OnInit {
   private applyTenants(list: TenantMembership[]): void {
     this.allBusinesses.set(list);
     const stored = this.dashboard.storedActiveTenant();
+    const active = list.filter((b) => (b.status ?? 'active') === 'active');
     this.activeBusiness.set(
-      list.find((b) => b.tenantId === stored) ?? list[0] ?? null,
+      active.find((b) => b.tenantId === stored) ?? active[0] ?? null,
     );
   }
 
@@ -348,13 +363,7 @@ export class DashboardLayout implements OnInit {
     const path = url.split('?')[0];
     const next =
       path === '/app' || path === '/app/'
-        ? this.auth.hasRole(USER_ROLES.ADMIN)
-          ? 'admin'
-          : this.auth.hasRole(USER_ROLES.OWNER)
-            ? 'owner'
-            : this.auth.hasRole(USER_ROLES.PROFESSIONAL)
-              ? 'professional'
-              : 'client'
+        ? 'home'
         : path.startsWith('/app/owner')
           ? 'owner'
           : path.startsWith('/app/professional')
@@ -395,6 +404,7 @@ function defaultRouteFor(role: BusinessRole): string {
 }
 
 const MENU: Record<PanelId, MenuLink[]> = {
+  home: [],
   owner: [
     { label: 'dashboard.menu_overview', route: '/app/owner', icon: 'dashboard' },
     { label: 'dashboard.menu_personalization', route: '/app/owner/personalizacion', icon: 'palette' },

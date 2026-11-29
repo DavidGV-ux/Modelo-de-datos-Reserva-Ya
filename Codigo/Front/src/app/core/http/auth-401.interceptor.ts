@@ -1,20 +1,46 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, throwError } from 'rxjs';
+import { OAuthService } from 'angular-oauth2-oidc';
+import { catchError, from, switchMap, throwError } from 'rxjs';
 import { AuthService } from '../auth/auth.service';
 import { environment } from '../config/environment';
 
-export const auth401Interceptor: HttpInterceptorFn = (req, next) =>
-  next(req).pipe(
+// Varias peticiones (profile, tenants…) pueden 401 a la vez: comparte un único refresh.
+let refreshInFlight: Promise<unknown> | null = null;
+
+export const auth401Interceptor: HttpInterceptorFn = (req, next) => {
+  const auth = inject(AuthService);
+  const oauth = inject(OAuthService);
+  const router = inject(Router);
+
+  return next(req).pipe(
     catchError((err: unknown) => {
-      if (err instanceof HttpErrorResponse && err.status === 401) {
-        const isApiCall = req.url.startsWith(environment.apiBaseUrl);
-        if (isApiCall) {
-          inject(AuthService).logout();
-          void inject(Router).navigate(['/']);
-        }
+      if (
+        !(err instanceof HttpErrorResponse) ||
+        err.status !== 401 ||
+        !req.url.startsWith(environment.apiBaseUrl)
+      ) {
+        return throwError(() => err);
       }
-      return throwError(() => err);
+
+      refreshInFlight ??= oauth.refreshToken().finally(() => {
+        refreshInFlight = null;
+      });
+      const refresh = refreshInFlight;
+
+      return from(refresh).pipe(
+        switchMap(() => {
+          const token = oauth.getAccessToken();
+          if (!token) return throwError(() => err);
+          return next(req.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+        }),
+        catchError(() => {
+          auth.logout();
+          void router.navigate(['/']);
+          return throwError(() => err);
+        }),
+      );
     }),
   );
+};
