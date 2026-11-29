@@ -7,7 +7,6 @@ on:
   pull_request:
     branches: [main]
 
-# El workflow solo necesita leer el código.
 permissions:
   contents: read
 
@@ -15,16 +14,8 @@ jobs:
   validar:
     name: validar
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
 
-    # Los tests unitarios usan Mongo real en localhost:27017.
-    services:
-      mongodb:
-        image: mongo:7
-        ports:
-          - 27017:27017
-
-    # Todos los comandos se ejecutan dentro del backend.
     defaults:
       run:
         working-directory: Codigo/Back
@@ -32,6 +23,8 @@ jobs:
     steps:
       - name: Descargar el código
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Configurar Node.js 20
         uses: actions/setup-node@v4
@@ -46,5 +39,50 @@ jobs:
       - name: Compilar y verificar tipos
         run: npm run build
 
+      # Las suites crean su propio Mongo en memoria; no hay servicio externo.
       - name: Ejecutar pruebas unitarias
         run: npx vitest run test/unit
+
+  front:
+    name: front (test + build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    defaults:
+      run:
+        working-directory: Codigo/Front
+
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Codigo/Front/package-lock.json
+
+      - name: Instalar dependencias
+        # @angular/animations 20 y @angular/common 21 conviven en el lockfile actual.
+        run: npm ci --legacy-peer-deps
+
+      - name: Ejecutar pruebas
+        run: npm test -- --watch=false
+
+      - name: Compilar
+        run: npm run build
+
+  secretos:
+    name: scan-secrets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar el código
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Buscar secretos versionados
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

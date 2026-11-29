@@ -244,27 +244,28 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       position: relative;
       border-radius: 28px;
       overflow: hidden;
-      min-height: 260px;
+      min-height: 320px;
       background: var(--tenant-brand, var(--mat-sys-primary));
       display: flex;
       align-items: center;
-      padding: 32px 28px;
+      padding: 32px 268px 32px 32px;
       box-shadow: 0 24px 60px -32px color-mix(in srgb, var(--tenant-brand, var(--mat-sys-primary)) 70%, transparent);
     }
 
     .brand-showcase__logo {
       position: absolute;
       z-index: 2;
-      top: 24px;
-      right: 28px;
-      width: 72px;
-      height: 72px;
-      border-radius: 18px;
+      top: 50%;
+      right: 32px;
+      transform: translateY(-50%);
+      width: 200px;
+      height: 200px;
+      border-radius: 28px;
       object-fit: contain;
       background: #ffffff;
-      padding: 8px;
+      padding: 14px;
       box-sizing: border-box;
-      box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 18px 44px -14px rgba(0, 0, 0, 0.55);
     }
 
     .brand-showcase__overlay {
@@ -453,6 +454,23 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 
     .how__arrow {
       color: var(--mat-sys-outline);
+    }
+
+    @media (max-width: 760px) {
+      .brand-showcase__card {
+        min-height: 0;
+        padding: 148px 20px 24px;
+      }
+
+      .brand-showcase__logo {
+        top: 20px;
+        right: 20px;
+        transform: none;
+        width: 112px;
+        height: 112px;
+        border-radius: 20px;
+        padding: 8px;
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
