@@ -35,11 +35,54 @@
   "footer": {
     "about": "Booking platform with integrated payment for appointment-based service businesses.",
     "rights": "All rights reserved.",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "cookies": "Cookies",
+    "legal": "Legal links",
     "privacy_full": "Privacy Policy and Personal Data Processing (Habeas Data)",
-    "terms_full": "Terms and Conditions of Service"
+    "terms_full": "Terms and Conditions of Service",
+    "cookies_full": "Cookie and Local Storage Policy"
   },
   "privacy": {
     "back": "Back to the main page"
+  },
+  "cookies": {
+    "back": "Back to the main page",
+    "badge": "Your privacy",
+    "title": "Cookie and Local Storage Policy",
+    "updated": "Last updated: November 29, 2026",
+    "intro": "ReservaYa stores in your browser only what is needed for the site to work. Analytics and advertising stay off unless you choose them. You can change your decision at any time.",
+    "current": "Your current choice",
+    "levels": {
+      "necessary": {
+        "title": "Necessary",
+        "text": "These keep you signed in and remember your language, tenant and consent decision. They cannot be switched off because the platform would not work without them."
+      },
+      "preferences": {
+        "title": "Preferences",
+        "text": "These remember site settings, such as your dashboard view or your business options. They are enabled only if you choose this level or a higher one."
+      },
+      "analytics": {
+        "title": "Analytics",
+        "text": "These help us understand which sections are used so we can improve ReservaYa. They are enabled only with your consent and can be revoked."
+      },
+      "advertising": {
+        "title": "Full advertising",
+        "text": "These allow campaign measurement and relevant commercial content. ReservaYa does not load advertising scripts today; this level is ready for when they are enabled, always with your explicit authorization."
+      }
+    },
+    "manage_title": "Change preferences",
+    "manage_text": "You can reopen the notice and pick another level. Doing so clears your previous choice and shows the banner again.",
+    "manage_button": "Review options",
+    "banner": {
+      "title": "Your privacy, made simple",
+      "text": "We use local storage to remember your language and session. Choose necessary only, or enable additional levels.",
+      "necessary": "Necessary only",
+      "preferences": "Preferences",
+      "analytics": "Analytics",
+      "all": "Accept all",
+      "policy": "View cookie policy"
+    }
   },
   "home": {
     "hero_title": "Your appointment in minutes, no schedule conflicts",

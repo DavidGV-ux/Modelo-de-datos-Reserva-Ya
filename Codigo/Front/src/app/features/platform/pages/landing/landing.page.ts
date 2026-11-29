@@ -203,6 +203,7 @@ import {
   styles: `
     .hero {
       background:
+        radial-gradient(900px 360px at 12% 0%, color-mix(in srgb, var(--mat-sys-tertiary) 14%, transparent), transparent),
         radial-gradient(1200px 420px at 80% -10%, var(--mat-sys-primary-container), transparent),
         linear-gradient(180deg, var(--mat-sys-surface-container-lowest), var(--mat-sys-surface));
     }
@@ -289,8 +290,14 @@ import {
       text-align: center;
       padding: 32px 20px;
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 20px;
+      border-radius: var(--ry-radius-lg);
       background: var(--mat-sys-surface-container-lowest);
+      box-shadow: var(--ry-shadow-soft);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .step:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 22px 48px -28px color-mix(in srgb, var(--mat-sys-primary) 70%, transparent);
     }
     .step__icon {
       width: 48px;
@@ -372,6 +379,13 @@ import {
       display: flex;
       flex-direction: column;
       gap: 8px;
+      border-radius: var(--ry-radius-lg);
+      box-shadow: var(--ry-shadow-soft);
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .biz:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 22px 48px -28px color-mix(in srgb, var(--mat-sys-primary) 70%, transparent);
     }
     .biz__avatar {
       width: 52px;
@@ -431,7 +445,7 @@ import {
     }
 
     .cta-band {
-      background: linear-gradient(180deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
+      background: linear-gradient(120deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
       color: var(--mat-sys-on-primary);
       margin-top: 40px;
     }

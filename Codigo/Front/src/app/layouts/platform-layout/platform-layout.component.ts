@@ -168,6 +168,9 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
               <a class="platform__footer-link" routerLink="/terminos">
                 {{ 'footer.terms_full' | translate }}
               </a>
+              <a class="platform__footer-link" routerLink="/cookies">
+                {{ 'footer.cookies_full' | translate }}
+              </a>
             </div>
           </div>
         </footer>
@@ -204,7 +207,7 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
       position: sticky;
       top: 0;
       z-index: 20;
-      background: rgba(255, 255, 255, 0.86);
+      background: color-mix(in srgb, var(--mat-sys-surface) 90%, transparent);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
@@ -229,12 +232,12 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
     .platform__mark {
       width: 34px;
       height: 34px;
-      border-radius: 10px;
+      border-radius: var(--mat-sys-corner-medium);
       display: grid;
       place-items: center;
       font-weight: 800;
       color: var(--mat-sys-on-primary);
-      background: var(--mat-sys-primary);
+      background: linear-gradient(135deg, var(--mat-sys-primary), var(--mat-sys-tertiary));
     }
     .platform__name {
       font-weight: 700;
@@ -269,6 +272,7 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
 
     .platform__footer {
       border-top: 1px solid var(--mat-sys-outline-variant);
+      background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--mat-sys-primary-container) 35%, transparent));
       padding: 28px 20px 36px;
     }
     .platform__footer-inner {

@@ -89,16 +89,22 @@ import { USER_ROLES } from '../../../../core/auth/roles';
       padding: 20px;
       color: inherit;
       text-decoration: none;
+      border-radius: var(--ry-radius-lg);
+      box-shadow: var(--ry-shadow-soft);
       transition: transform 0.15s ease, box-shadow 0.15s ease;
     }
 
     .home__action:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
+      transform: translateY(-3px);
+      box-shadow: 0 22px 48px -28px color-mix(in srgb, var(--mat-sys-primary) 70%, transparent);
     }
 
     .home__action mat-icon {
       color: var(--mat-sys-primary);
+      background: var(--mat-sys-primary-container);
+      border-radius: 14px;
+      padding: 6px;
+      box-sizing: content-box;
       font-size: 32px;
       width: 32px;
       height: 32px;
@@ -130,7 +136,8 @@ import { USER_ROLES } from '../../../../core/auth/roles';
     .home__tip {
       background: var(--mat-sys-surface);
       border: 1px solid var(--mat-sys-outline-variant);
-      border-radius: 12px;
+      border-left: 3px solid var(--mat-sys-primary);
+      border-radius: var(--mat-sys-corner-medium);
       padding: 12px 16px;
     }
 

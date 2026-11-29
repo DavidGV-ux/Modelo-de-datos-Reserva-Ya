@@ -33,7 +33,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
       <mat-sidenav #snav mode="over" class="portal__sidenav" opened="false">
         <div class="portal__sidenav-header">
           @if (hasLogo()) {
-            <img class="portal__logo" [src]="logoUrl()" [alt]="tenant()?.name" (error)="logoFailed.set(true)" />
+            <img class="portal__logo" [src]="logoUrl()" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
           } @else {
             <span class="portal__mark">{{ brandInitial() }}</span>
           }
@@ -73,7 +73,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
 
             <a class="portal__brand" [routerLink]="['/', tenant()?.slug]">
               @if (hasLogo()) {
-                <img class="portal__logo" [src]="logoUrl()" [alt]="tenant()?.name" (error)="logoFailed.set(true)" />
+                <img class="portal__logo" [src]="logoUrl()" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
               } @else {
                 <span class="portal__mark">{{ brandInitial() }}</span>
               }
@@ -126,7 +126,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
             <div>
               <div class="portal__footer-brand">
                 @if (hasLogo()) {
-                  <img class="portal__logo" [src]="logoUrl()" [alt]="tenant()?.name" (error)="logoFailed.set(true)" />
+                  <img class="portal__logo" [src]="logoUrl()" alt="" [attr.alt]="tenant()?.name" (error)="logoFailed.set(true)" />
                 } @else {
                   <span class="portal__mark">{{ brandInitial() }}</span>
                 }
@@ -138,7 +138,11 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
               <span>{{ tenant()?.address }}</span>
               <span>{{ tenant()?.phone }}</span>
               <span>© {{ year }} {{ tenant()?.name }}. {{ 'footer.rights' | translate }}</span>
-              <span class="portal__footer-link">{{ 'footer.privacy' | translate }} · {{ 'footer.habeas' | translate }}</span>
+              <nav class="portal__footer-links" [attr.aria-label]="'footer.legal' | translate">
+                <a routerLink="/privacidad">{{ 'footer.privacy' | translate }}</a>
+                <a routerLink="/terminos">{{ 'footer.terms' | translate }}</a>
+                <a routerLink="/cookies">{{ 'footer.cookies' | translate }}</a>
+              </nav>
             </div>
           </div>
         </footer>
@@ -181,7 +185,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
       top: 0;
       z-index: 10;
       border-top: 3px solid var(--tenant-brand);
-      background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
+      background: color-mix(in srgb, var(--tenant-brand) 5%, var(--mat-sys-surface) 95%);
       backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--mat-sys-outline-variant);
     }
@@ -213,8 +217,8 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
     .portal__mark {
       width: 40px;
       height: 40px;
-      border-radius: 12px;
-      background: var(--tenant-brand);
+      border-radius: var(--mat-sys-corner-medium);
+      background: linear-gradient(135deg, var(--tenant-brand), color-mix(in srgb, var(--tenant-brand) 65%, var(--mat-sys-tertiary)));
       color: var(--mat-sys-on-primary);
       display: inline-flex;
       align-items: center;
@@ -280,7 +284,7 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
 
     .portal__footer {
       margin-top: 48px;
-      background: var(--mat-sys-surface-container);
+      background: color-mix(in srgb, var(--tenant-brand) 6%, var(--mat-sys-surface-container));
       border-top: 1px solid var(--mat-sys-outline-variant);
     }
 
@@ -318,9 +322,20 @@ import { contrastColor, normalizeBrandColor } from '../../shared/utils/color';
       font-size: 14px;
     }
 
-    .portal__footer-link {
+    .portal__footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px 16px;
+    }
+
+    .portal__footer-links a {
       color: var(--tenant-brand);
-      cursor: pointer;
+      text-decoration: none;
+      font-weight: 500;
+    }
+
+    .portal__footer-links a:hover {
+      text-decoration: underline;
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
