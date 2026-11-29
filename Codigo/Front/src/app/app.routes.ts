@@ -43,6 +43,14 @@ export const routes: Routes = [
       import('./core/auth/auth-callback-page').then((m) => m.AuthCallbackPage),
   },
   {
+    path: 'cuenta',
+    canActivate: [requireAuth()],
+    loadComponent: () =>
+      import('./features/account/pages/account-settings/account-settings.page').then(
+        (m) => m.AccountSettingsPage,
+      ),
+  },
+  {
     path: 'app',
     component: DashboardLayout,
     children: [
@@ -51,18 +59,6 @@ export const routes: Routes = [
         pathMatch: 'full',
         loadComponent: () =>
           import('./features/platform/pages/app-landing/app-landing.page').then((m) => m.AppLandingPage),
-      },
-      {
-        path: 'perfil',
-        canActivate: [requireAuth()],
-        loadComponent: () =>
-          import('./features/platform/pages/profile/profile.page').then((m) => m.ProfilePage),
-      },
-      {
-        path: 'tips',
-        canActivate: [requireAuth()],
-        loadComponent: () =>
-          import('./features/platform/pages/tips/tips.page').then((m) => m.TipsPage),
       },
       {
         path: 'owner',

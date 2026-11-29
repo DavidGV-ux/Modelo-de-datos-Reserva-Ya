@@ -10,7 +10,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { BUSINESS_ROLES, bestBusinessRole, type BusinessRole } from '../../core/auth/roles';
+import { BUSINESS_ROLES, USER_ROLES, bestBusinessRole, type BusinessRole } from '../../core/auth/roles';
 import { LocaleSwitcher } from '../../shared/components/locale-switcher/locale-switcher.component';
 import { DashboardService } from '../../features/dashboard/services/dashboard.service';
 import { TenantMembership } from '../../core/http/api-mappers';
@@ -109,7 +109,7 @@ interface MenuLink {
             mat-icon-button
             [matMenuTriggerFor]="userMenu"
             class="shell__avatar"
-            [attr.aria-label]="'dashboard.menu_profile' | translate"
+            [attr.aria-label]="'account.title' | translate"
           >
             <span class="shell__avatar-circle">{{ initials() }}</span>
           </button>
@@ -118,13 +118,9 @@ interface MenuLink {
               <mat-icon>person</mat-icon>
               <span>{{ displayName() ?? userEmail() ?? 'ReservaYa' }}</span>
             </button>
-            <button mat-menu-item routerLink="/app/perfil">
+            <button mat-menu-item routerLink="/cuenta">
               <mat-icon>manage_accounts</mat-icon>
-              <span>{{ 'dashboard.menu_profile' | translate }}</span>
-            </button>
-            <button mat-menu-item routerLink="/app/tips">
-              <mat-icon>lightbulb</mat-icon>
-              <span>{{ 'dashboard.menu_tips' | translate }}</span>
+              <span>{{ 'account.title' | translate }}</span>
             </button>
             <button mat-menu-item (click)="logout()">
               <mat-icon>logout</mat-icon>
@@ -349,14 +345,23 @@ export class DashboardLayout implements OnInit {
   }
 
   private syncPanel(url: string): void {
+    const path = url.split('?')[0];
     const next =
-      url.startsWith('/app/owner')
-        ? 'owner'
-        : url.startsWith('/app/professional')
-          ? 'professional'
-          : url.startsWith('/app/admin')
-            ? 'admin'
-            : 'client';
+      path === '/app' || path === '/app/'
+        ? this.auth.hasRole(USER_ROLES.ADMIN)
+          ? 'admin'
+          : this.auth.hasRole(USER_ROLES.OWNER)
+            ? 'owner'
+            : this.auth.hasRole(USER_ROLES.PROFESSIONAL)
+              ? 'professional'
+              : 'client'
+        : path.startsWith('/app/owner')
+          ? 'owner'
+          : path.startsWith('/app/professional')
+            ? 'professional'
+            : path.startsWith('/app/admin')
+              ? 'admin'
+              : 'client';
     if (next !== this.panel()) {
       this.panel.set(next);
       this.loadPanelTenants();
@@ -414,7 +419,5 @@ const MENU: Record<PanelId, MenuLink[]> = {
 
 /** Acciones disponibles para cualquier perfil autenticado. */
 const COMMON_MENU: MenuLink[] = [
-  { label: 'dashboard.menu_create_business', route: '/crear-negocio', icon: 'add_business' },
-  { label: 'dashboard.menu_tips', route: '/app/tips', icon: 'lightbulb' },
-  { label: 'dashboard.menu_profile', route: '/app/perfil', icon: 'manage_accounts' },
+  { label: 'landing.cta_own_business', route: '/crear-negocio', icon: 'add_business' },
 ];

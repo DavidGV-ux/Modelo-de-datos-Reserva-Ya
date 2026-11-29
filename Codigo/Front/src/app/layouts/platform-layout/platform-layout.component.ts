@@ -124,18 +124,14 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
                   mat-icon-button
                   [matMenuTriggerFor]="platformUserMenu"
                   class="platform__avatar"
-                  [attr.aria-label]="'dashboard.menu_profile' | translate"
+                  [attr.aria-label]="'account.title' | translate"
                 >
                   <span class="platform__avatar-circle">{{ initials() }}</span>
                 </button>
                 <mat-menu #platformUserMenu="matMenu" xPosition="before">
-                  <button mat-menu-item routerLink="/app/perfil">
+                  <button mat-menu-item routerLink="/cuenta">
                     <mat-icon>manage_accounts</mat-icon>
-                    <span>{{ 'dashboard.menu_profile' | translate }}</span>
-                  </button>
-                  <button mat-menu-item routerLink="/app/tips">
-                    <mat-icon>lightbulb</mat-icon>
-                    <span>{{ 'dashboard.menu_tips' | translate }}</span>
+                    <span>{{ 'account.title' | translate }}</span>
                   </button>
                   <button mat-menu-item (click)="logout()">
                     <mat-icon>logout</mat-icon>
