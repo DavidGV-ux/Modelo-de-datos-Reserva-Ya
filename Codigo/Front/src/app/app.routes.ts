@@ -31,6 +31,13 @@ export const routes: Routes = [
           ),
       },
       {
+        path: 'terminos',
+        loadComponent: () =>
+          import('./features/platform/pages/terms-of-service/terms-of-service.page').then(
+            (m) => m.TermsOfServicePage,
+          ),
+      },
+      {
         path: 'crear-cuenta',
         loadComponent: () =>
           import('./features/auth/pages/register/register.page').then((m) => m.RegisterPage),

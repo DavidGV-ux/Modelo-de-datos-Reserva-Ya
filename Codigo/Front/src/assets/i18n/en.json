@@ -35,7 +35,8 @@
   "footer": {
     "about": "Booking platform with integrated payment for appointment-based service businesses.",
     "rights": "All rights reserved.",
-    "privacy_full": "Privacy Policy and Personal Data Processing (Habeas Data)"
+    "privacy_full": "Privacy Policy and Personal Data Processing (Habeas Data)",
+    "terms_full": "Terms and Conditions of Service"
   },
   "privacy": {
     "back": "Back to the main page"
@@ -497,10 +498,20 @@
     "biz_tagline": "Short tagline",
     "biz_description": "Description",
     "biz_country": "Country",
+    "biz_country_hint": "Choose the country first to see its cities.",
     "biz_city": "City",
+    "biz_city_empty": "Select a country to see available cities.",
     "biz_currency": "Currency",
     "biz_phone": "Phone",
+    "biz_phone_invalid": "Use only digits, spaces, +, parentheses or hyphens.",
     "biz_address": "Address",
+    "biz_inappropriate": "Profanity and sexual references are not allowed in public business details.",
+    "accept_privacy": "I accept the Personal Data Processing Policy (Habeas Data).",
+    "privacy_link": "View privacy policy",
+    "accept_terms": "I accept the Terms and Conditions of Service.",
+    "terms_link": "View terms and conditions",
+    "accept_required": "You must accept both policies to create the business.",
+    "auth_expired": "Your session expired. Sign in again to create the business.",
     "plan_basico_note": "Basic plan included: per-booking fee with no monthly charge. Upgrade to Pro later for advanced features.",
     "create": "Create my business",
     "logo_upload_failed": "Business created, but the logo could not be saved. You can upload it from Personalization."

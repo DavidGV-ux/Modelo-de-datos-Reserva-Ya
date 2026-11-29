@@ -165,6 +165,9 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
               <a class="platform__footer-link" routerLink="/privacidad">
                 {{ 'common.appName' | translate }} — {{ 'footer.privacy_full' | translate }}
               </a>
+              <a class="platform__footer-link" routerLink="/terminos">
+                {{ 'footer.terms_full' | translate }}
+              </a>
             </div>
           </div>
         </footer>

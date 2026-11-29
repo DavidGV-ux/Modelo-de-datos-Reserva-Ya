@@ -1,6 +1,8 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
+import { MatAutocompleteModule } from '@angular/material/autocomplete';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import {
   FormControl,
   FormGroup,
@@ -20,31 +22,10 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { PlatformService, TENANT_CATEGORIES, TenantCategoryId } from '../../services/platform.service';
 import { compressLogoFile, isSupportedLogoFile, logoErrorKind } from '../../../../shared/utils/image-compression';
+import { filterCities, sanitizePhone } from '../../../../shared/utils/form-inputs';
+import { inappropriateTextValidator } from '../../../../shared/utils/text-validation';
 
 export const OWNER_TENANT_KEY = 'reserwaya.ownerTenant';
-
-const COLOMBIAN_CITIES = [
-  'Bogotá',
-  'Medellín',
-  'Cali',
-  'Barranquilla',
-  'Cartagena',
-  'Bucaramanga',
-  'Pereira',
-  'Manizales',
-  'Santa Marta',
-  'Cúcuta',
-  'Ibagué',
-  'Pasto',
-  'Villavicencio',
-  'Armenia',
-  'Neiva',
-  'Popayán',
-  'Montería',
-  'Valledupar',
-  'Sincelejo',
-  'Tunja',
-];
 
 @Component({
   selector: 'app-business-setup-page',
@@ -56,8 +37,11 @@ const COLOMBIAN_CITIES = [
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
+    MatAutocompleteModule,
+    MatCheckboxModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
+    RouterLink,
     TranslatePipe,
   ],
   template: `
@@ -113,15 +97,6 @@ const COLOMBIAN_CITIES = [
                 <textarea matInput formControlName="description" rows="3"></textarea>
               </mat-form-field>
 
-              <mat-form-field appearance="outline">
-                <mat-label>{{ 'onboarding.biz_city' | translate }}</mat-label>
-                <mat-select formControlName="city">
-                  @for (city of cities(); track city) {
-                    <mat-option [value]="city">{{ city }}</mat-option>
-                  }
-                </mat-select>
-              </mat-form-field>
-
               <div class="setup__logo">
                 <label>{{ 'dashboard.branding_logo_title' | translate }}</label>
                 @if (logoDataUrl(); as url) {
@@ -131,10 +106,47 @@ const COLOMBIAN_CITIES = [
                 <input type="file" accept="image/png,image/jpeg,image/webp" (change)="onLogoSelected($event)" [disabled]="uploadingLogo()" />
               </div>
 
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'onboarding.biz_country' | translate }}</mat-label>
+                <mat-select formControlName="country">
+                  @for (country of countries(); track country.code) {
+                    <mat-option [value]="country.code">{{ country.name }}</mat-option>
+                  }
+                </mat-select>
+                <mat-hint>{{ 'onboarding.biz_country_hint' | translate }}</mat-hint>
+              </mat-form-field>
+
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'onboarding.biz_city' | translate }}</mat-label>
+                <input
+                  matInput
+                  formControlName="city"
+                  [matAutocomplete]="cityAutocomplete"
+                  (input)="onCityInput($event)"
+                />
+                <mat-autocomplete #cityAutocomplete="matAutocomplete">
+                  @for (city of filteredCities(); track city) {
+                    <mat-option [value]="city">{{ city }}</mat-option>
+                  }
+                </mat-autocomplete>
+                @if (!cities().length) {
+                  <mat-hint>{{ 'onboarding.biz_city_empty' | translate }}</mat-hint>
+                }
+              </mat-form-field>
+
               <div class="setup__row">
                 <mat-form-field appearance="outline">
-                  <mat-label>{{ 'onboarding.biz_country' | translate }}</mat-label>
-                  <input matInput formControlName="country" />
+                  <mat-label>{{ 'onboarding.biz_phone' | translate }}</mat-label>
+                  <input
+                    matInput
+                    formControlName="phone"
+                    inputmode="tel"
+                    placeholder="+57 300 000 0000"
+                    (input)="onPhoneInput($event)"
+                  />
+                  @if (form.controls.phone.hasError('pattern')) {
+                    <mat-error>{{ 'onboarding.biz_phone_invalid' | translate }}</mat-error>
+                  }
                 </mat-form-field>
                 <mat-form-field appearance="outline">
                   <mat-label>{{ 'onboarding.biz_currency' | translate }}</mat-label>
@@ -145,15 +157,38 @@ const COLOMBIAN_CITIES = [
                 </mat-form-field>
               </div>
 
-              <div class="setup__row">
-                <mat-form-field appearance="outline">
-                  <mat-label>{{ 'onboarding.biz_phone' | translate }}</mat-label>
-                  <input matInput formControlName="phone" placeholder="+57 300 000 0000" />
-                </mat-form-field>
-                <mat-form-field appearance="outline" class="setup__grow">
-                  <mat-label>{{ 'onboarding.biz_address' | translate }}</mat-label>
-                  <input matInput formControlName="address" />
-                </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'onboarding.biz_address' | translate }}</mat-label>
+                <input matInput formControlName="address" />
+              </mat-form-field>
+
+              @if (
+                form.controls.name.hasError('inappropriateText') ||
+                form.controls.tagline.hasError('inappropriateText') ||
+                form.controls.description.hasError('inappropriateText') ||
+                form.controls.address.hasError('inappropriateText')
+              ) {
+                <p class="setup__error">{{ 'onboarding.biz_inappropriate' | translate }}</p>
+              }
+
+              <div class="setup__legal">
+                <mat-checkbox formControlName="acceptPrivacy">
+                  {{ 'onboarding.accept_privacy' | translate }}
+                </mat-checkbox>
+                <a routerLink="/privacidad" target="_blank" rel="noopener noreferrer">
+                  {{ 'onboarding.privacy_link' | translate }}
+                </a>
+                <mat-checkbox formControlName="acceptTerms">
+                  {{ 'onboarding.accept_terms' | translate }}
+                </mat-checkbox>
+                <a routerLink="/terminos" target="_blank" rel="noopener noreferrer">
+                  {{ 'onboarding.terms_link' | translate }}
+                </a>
+                @if (
+                  form.controls.acceptPrivacy.invalid || form.controls.acceptTerms.invalid
+                ) {
+                  <p class="setup__error">{{ 'onboarding.accept_required' | translate }}</p>
+                }
               </div>
             </form>
 
@@ -257,6 +292,23 @@ const COLOMBIAN_CITIES = [
     .setup__grow {
       grid-column: 1 / -1;
     }
+    .setup__error {
+      color: var(--mat-sys-error);
+      font-size: 13px;
+      margin: 0;
+    }
+    .setup__legal {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .setup__legal a {
+      color: var(--mat-sys-primary);
+      font-size: 13px;
+      margin-left: 26px;
+    }
     .setup__nav {
       display: flex;
       justify-content: flex-end;
@@ -320,16 +372,22 @@ export class BusinessSetupPage {
   protected readonly logoDataUrl = signal<string | null>(null);
   protected readonly uploadingLogo = signal(false);
 
-  protected readonly cities = signal<string[]>(COLOMBIAN_CITIES);
+  protected readonly countries = signal<Array<{ code: string; name: string }>>([]);
+  protected readonly cities = signal<string[]>([]);
+  protected readonly cityQuery = signal('');
+  protected readonly filteredCities = computed(() => filterCities(this.cities(), this.cityQuery()));
   protected readonly loadingCities = signal(false);
 
   private async loadCities(country: string | null): Promise<void> {
-    if (!isPlatformBrowser(this.platformId)) return;
+    if (!isPlatformBrowser(this.platformId) || !country) {
+      this.cities.set([]);
+      return;
+    }
     this.loadingCities.set(true);
     try {
       const { City } = await import('country-state-city');
-      const list = City.getCitiesOfCountry(country ?? 'CO')?.map((c) => c.name) ?? [];
-      this.cities.set(Array.from(new Set(list)).sort());
+      const list = City.getCitiesOfCountry(country)?.map((c) => c.name) ?? [];
+      this.cities.set(Array.from(new Set(list)).sort((a, b) => a.localeCompare(b)));
     } finally {
       this.loadingCities.set(false);
     }
@@ -337,19 +395,21 @@ export class BusinessSetupPage {
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.minLength(2), inappropriateTextValidator],
     }),
     category: new FormControl<TenantCategoryId | null>(null),
     slug: new FormControl('', {
       validators: [Validators.required, Validators.pattern(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)],
     }),
-    tagline: new FormControl(''),
-    description: new FormControl(''),
-    country: new FormControl('CO'),
-    city: new FormControl(''),
+    tagline: new FormControl('', { validators: [inappropriateTextValidator] }),
+    description: new FormControl('', { validators: [inappropriateTextValidator] }),
+    country: new FormControl('', { validators: [Validators.required] }),
+    city: new FormControl('', { validators: [Validators.required] }),
     currency: new FormControl<'COP' | 'USD'>('COP'),
-    phone: new FormControl(''),
-    address: new FormControl(''),
+    phone: new FormControl('', { validators: [Validators.pattern(/^\+?[0-9\s()\-]*$/)] }),
+    address: new FormControl('', { validators: [inappropriateTextValidator] }),
+    acceptPrivacy: new FormControl(false, { validators: [Validators.requiredTrue] }),
+    acceptTerms: new FormControl(false, { validators: [Validators.requiredTrue] }),
   });
 
   protected login(): void {
@@ -367,6 +427,19 @@ export class BusinessSetupPage {
         .replace(/[^a-z0-9]+/g, '-')
         .replace(/(^-|-$)/g, '');
       this.form.patchValue({ slug });
+    }
+  }
+
+  protected onCityInput(event: Event): void {
+    this.cityQuery.set((event.target as HTMLInputElement).value);
+  }
+
+  protected onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const clean = sanitizePhone(input.value);
+    if (clean !== input.value) {
+      input.value = clean;
+      this.form.controls.phone.setValue(clean, { emitEvent: false });
     }
   }
 
@@ -395,16 +468,26 @@ export class BusinessSetupPage {
   }
 
   async ngOnInit(): Promise<void> {
-    await this.loadCities(this.form.controls.country.value);
+    if (!isPlatformBrowser(this.platformId)) return;
+    const { Country } = await import('country-state-city');
+    this.countries.set(
+      Country.getAllCountries()
+        .map((c) => ({ code: c.isoCode, name: c.name }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    );
     this.form.controls.country.valueChanges.subscribe((country) => {
       void this.loadCities(country);
       this.form.patchValue({ city: '' });
+      this.cityQuery.set('');
     });
   }
 
   protected submit(): void {
     const v = this.form.value;
-    if (!v.name || !v.slug) return;
+    if (this.form.invalid || !v.name || !v.slug) {
+      this.form.markAllAsTouched();
+      return;
+    }
 
     this.submitting.set(true);
     this.platform
@@ -419,6 +502,7 @@ export class BusinessSetupPage {
         currency: v.currency ?? 'COP',
         phone: v.phone || undefined,
         address: v.address || undefined,
+        legal: { privacy: true, terms: true, version: '2026-11-29' },
       })
       .subscribe({
         next: (result) => {
@@ -461,7 +545,9 @@ export class BusinessSetupPage {
               : typeof err?.error?.message === 'string'
                 ? err.error.message
                 : 'common.error';
-          this.snackbar.open(detail, undefined, { duration: 5000, panelClass: 'snackbar-error' });
+          const message =
+            err?.status === 401 ? this.translate.instant('onboarding.auth_expired') : detail;
+          this.snackbar.open(message, undefined, { duration: 5000, panelClass: 'snackbar-error' });
         },
       });
   }

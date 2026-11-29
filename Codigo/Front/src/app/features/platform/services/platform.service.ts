@@ -110,6 +110,7 @@ export class PlatformService {
     currency?: 'COP' | 'USD';
     phone?: string;
     address?: string;
+    legal?: { privacy: boolean; terms: boolean; version: string };
     settings?: {
       upfrontPercent?: number;
       cancellationToleranceHours?: number;
