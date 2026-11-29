@@ -434,7 +434,7 @@ export class RegisterPage {
 
   /**
    * Inicia el polling para detectar cuando el usuario verifica su número por WhatsApp.
-   * Cada 3 segundos consulta el estado del registro pendiente.
+   * Cada segundo consulta el estado del registro pendiente.
    */
   protected startVerificationPolling(): void {
     const id = this.verificationToken();
@@ -485,7 +485,7 @@ export class RegisterPage {
       }
     };
 
-    this.verificationPollInterval = setInterval(() => void check(), 3000);
+    this.verificationPollInterval = setInterval(() => void check(), 1000);
     void check();
 
     // Al volver del chat de WhatsApp el navegador puede tener el intervalo
