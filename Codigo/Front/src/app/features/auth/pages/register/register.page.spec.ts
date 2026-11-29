@@ -5,9 +5,12 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { saveReturnUrl } from '../../../../core/auth/return-url';
 import { RegisterPage } from './register.page';
 
 describe('RegisterPage — reanudación tras salir del registro', () => {
+  beforeEach(() => sessionStorage.clear());
+
   it('rechaza contraseñas que Keycloak no aceptaría antes de enviar el registro', () => {
     TestBed.configureTestingModule({
       imports: [RegisterPage],
@@ -174,6 +177,41 @@ describe('RegisterPage — reanudación tras salir del registro', () => {
 
     expect(loginCalls).toEqual([['ana@test.com', 'Secreta123!']]);
     expect(navigationCalls).toEqual([['/app', { replaceUrl: true }]]);
+    page.stopVerificationPolling();
+  });
+
+  it('vuelve a la reserva tras verificar el registro que empezó desde reservar', async () => {
+    saveReturnUrl('/cafe/reservar?servicio=abc');
+    const navigationCalls: string[] = [];
+    TestBed.configureTestingModule({
+      imports: [RegisterPage],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideNoopAnimations(),
+        provideTranslateService({ lang: 'es', fallbackLang: 'es' }),
+        { provide: AuthService, useValue: { loginWithPassword: async () => true, login: () => undefined } },
+        { provide: Router, useValue: { navigateByUrl: async (url: string) => navigationCalls.push(url) && true } },
+      ],
+    });
+
+    const fixture = TestBed.createComponent(RegisterPage);
+    const page = fixture.componentInstance as any;
+    const http = TestBed.inject(HttpTestingController);
+    page.verificationToken.set('p3');
+    page.registerEmail.set('ana@test.com');
+    page.registerPassword.set('Secreta123!');
+    page.step.set('code');
+
+    page.startVerificationPolling();
+    http.match((req) => req.url.includes('verify-status')).forEach((req) =>
+      req.flush({ completed: false, verified: false }),
+    );
+    document.dispatchEvent(new Event('visibilitychange'));
+    http.match((req) => req.url.includes('verify-status'))[0].flush({ completed: true, verified: true });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(navigationCalls).toEqual(['/cafe/reservar?servicio=abc']);
     page.stopVerificationPolling();
   });
 });

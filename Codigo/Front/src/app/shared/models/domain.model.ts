@@ -148,6 +148,7 @@ export interface Appointment {
   idempotencyKey?: string;
   source: AppointmentSource;
   paymentReference?: string;
+  notes?: string;
   latestPaymentTransactionId?: string;
   paidAmount?: number;
   createdAt?: string;

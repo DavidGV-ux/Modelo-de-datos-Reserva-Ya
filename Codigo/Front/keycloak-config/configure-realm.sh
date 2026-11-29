@@ -88,7 +88,7 @@ CLIENT_CFG="{
     \"standardFlowEnabled\": true, \"directAccessGrantsEnabled\": true,
     \"redirectUris\": [\"http://localhost:4200/auth/callback\", \"$FRONT/auth/callback\"],
     \"webOrigins\": [\"http://localhost:4200\", \"$FRONT\"],
-    \"attributes\": {\"pkce.code.challenge.method\": \"S256\"}
+    \"attributes\": {\"pkce.code.challenge.method\": \"S256\", \"post.logout.redirect.uris\": \"$FRONT/*##http://localhost:4200/*\"}
   }"
 CLIENT_ID=$(curl -s -H "Authorization: Bearer $TOKEN" "$KC/admin/realms/reserwaya/clients?clientId=reserwaya-web" | python3 -c 'import sys,json;c=json.load(sys.stdin);print(c[0]["id"] if c else "")')
 if [ -z "$CLIENT_ID" ]; then

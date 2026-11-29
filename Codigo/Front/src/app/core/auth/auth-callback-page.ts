@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthService } from './auth.service';
+import { takeReturnUrl } from './return-url';
 
 /**
  * OIDC redirect callback page (`/auth/callback?code&state`).
@@ -20,6 +21,6 @@ export class AuthCallbackPage implements OnInit {
   private readonly router = inject(Router);
 
   ngOnInit(): void {
-    void this.auth.ready.then(() => this.router.navigateByUrl('/app'));
+    void this.auth.ready.then(() => this.router.navigateByUrl(takeReturnUrl() ?? '/app'));
   }
 }

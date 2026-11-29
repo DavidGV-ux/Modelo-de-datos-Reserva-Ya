@@ -76,6 +76,7 @@ export interface BackendAppointment {
   idempotencyKey?: string;
   source?: AppointmentSource;
   paymentReference?: string;
+  notes?: string;
   latestPaymentTransactionId?: string;
   createdAt?: string;
   clientInfo?: BackendClientInfo;
@@ -157,6 +158,7 @@ export function mapAppointment(a: BackendAppointment): Appointment {
     idempotencyKey: a.idempotencyKey,
     source: a.source ?? 'web',
     paymentReference: a.paymentReference,
+    notes: a.notes,
     latestPaymentTransactionId: a.latestPaymentTransactionId,
     createdAt: a.createdAt,
     clientInfo,

@@ -25,6 +25,7 @@ export interface BookingRequest {
   professionalId: string;
   startTime: Date;
   clientInfo: ClientInfo;
+  notes?: string;
   source?: AppointmentSource;
 }
 
@@ -62,6 +63,7 @@ export class BookingService {
             habeasDataConsent: true,
             habeasDataConsentAt: new Date().toISOString(),
           },
+          notes: request.notes,
           source: request.source ?? 'web',
         })
         .pipe(
@@ -113,6 +115,7 @@ export class BookingService {
       idempotencyKey: `${reference}-${now.getTime()}`,
       source: request.source ?? 'web',
       clientInfo: request.clientInfo,
+      notes: request.notes,
       startTime: start.toISOString(),
       endTime: end.toISOString(),
       status: 'pending_payment',

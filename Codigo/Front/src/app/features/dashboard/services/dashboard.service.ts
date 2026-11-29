@@ -517,7 +517,7 @@ export class DashboardService {
     tenantId: string,
     professionalId: string,
     version: number,
-    patch: Partial<Pick<Professional, 'name' | 'title' | 'avatarUrl' | 'serviceIds' | 'schedule'>>,
+    patch: Partial<Pick<Professional, 'name' | 'title' | 'avatarUrl' | 'serviceIds' | 'schedule' | 'active'>>,
   ): Observable<Professional> {
     if (environment.useMockBackend) {
       return of({
@@ -529,6 +529,13 @@ export class DashboardService {
     return this.api.patch<Professional>(
       `/owner/${tenantId}/professionals/${professionalId}`,
       { version, patch },
+      tenantId,
+    );
+  }
+
+  deleteProfessional(tenantId: string, professionalId: string, version: number): Observable<void> {
+    return this.api.delete<void>(
+      `/owner/${tenantId}/professionals/${professionalId}?version=${version}`,
       tenantId,
     );
   }

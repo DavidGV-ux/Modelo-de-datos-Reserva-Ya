@@ -34,6 +34,7 @@ import { startWith } from 'rxjs';
 import { firstValueFrom } from 'rxjs';
 import { ApiService } from '../../../../core/http/api.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { takeReturnUrl } from '../../../../core/auth/return-url';
 import { buildQrDataUrl, buildWhatsappDeepLink } from '../../../../shared/utils/qr-local';
 import {
   clearRegisterResume,
@@ -526,7 +527,7 @@ export class RegisterPage {
       if (ok) {
         // No conservar la contraseña en memoria tras iniciar sesión.
         this.registerPassword.set('');
-        await this.router.navigateByUrl('/app', { replaceUrl: true });
+        await this.router.navigateByUrl(takeReturnUrl() ?? '/app', { replaceUrl: true });
         return;
       }
       this.autoLoginFailed.set(true);
@@ -536,7 +537,7 @@ export class RegisterPage {
         await this.delay(1200);
         if (await this.auth.loginWithPassword(email, password)) {
           this.registerPassword.set('');
-          await this.router.navigateByUrl('/app', { replaceUrl: true });
+          await this.router.navigateByUrl(takeReturnUrl() ?? '/app', { replaceUrl: true });
           return;
         }
       } catch {
