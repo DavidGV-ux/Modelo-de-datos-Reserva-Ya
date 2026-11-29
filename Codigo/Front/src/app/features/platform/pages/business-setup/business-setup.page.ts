@@ -24,6 +24,7 @@ import { PlatformService, TENANT_CATEGORIES, TenantCategoryId } from '../../serv
 import { compressLogoFile, isSupportedLogoFile, logoErrorKind } from '../../../../shared/utils/image-compression';
 import { filterCities, sanitizePhone } from '../../../../shared/utils/form-inputs';
 import { inappropriateTextValidator } from '../../../../shared/utils/text-validation';
+import { parseSetupError } from './business-setup-errors';
 
 export const OWNER_TENANT_KEY = 'reserwaya.ownerTenant';
 
@@ -70,6 +71,9 @@ export const OWNER_TENANT_KEY = 'reserwaya.ownerTenant';
                 <mat-label>{{ 'onboarding.biz_name' | translate }}</mat-label>
                 <input matInput formControlName="name" (blur)="generateSlug()" />
               </mat-form-field>
+              @if (serverField('name'); as message) {
+                <p class="setup__error">{{ message }}</p>
+              }
 
               <mat-form-field appearance="outline">
                 <mat-label>{{ 'onboarding.biz_category' | translate }}</mat-label>
@@ -86,6 +90,9 @@ export const OWNER_TENANT_KEY = 'reserwaya.ownerTenant';
                   placeholder="mi-negocio" />
                 <mat-hint>{{ 'onboarding.biz_slug_hint' | translate }}</mat-hint>
               </mat-form-field>
+              @if (serverField('slug'); as message) {
+                <p class="setup__error">{{ message }}</p>
+              }
 
               <mat-form-field appearance="outline">
                 <mat-label>{{ 'onboarding.biz_tagline' | translate }}</mat-label>
@@ -148,6 +155,9 @@ export const OWNER_TENANT_KEY = 'reserwaya.ownerTenant';
                     <mat-error>{{ 'onboarding.biz_phone_invalid' | translate }}</mat-error>
                   }
                 </mat-form-field>
+                @if (serverField('phone'); as message) {
+                  <p class="setup__error">{{ message }}</p>
+                }
                 <mat-form-field appearance="outline">
                   <mat-label>{{ 'onboarding.biz_currency' | translate }}</mat-label>
                   <mat-select formControlName="currency">
@@ -191,6 +201,10 @@ export const OWNER_TENANT_KEY = 'reserwaya.ownerTenant';
                 }
               </div>
             </form>
+
+            @if (submitError(); as message) {
+              <p class="setup__error setup__error--submit">{{ message }}</p>
+            }
 
             <div class="setup__nav">
               <button mat-flat-button matStepperNext [disabled]="form.invalid">
@@ -297,6 +311,10 @@ export const OWNER_TENANT_KEY = 'reserwaya.ownerTenant';
       font-size: 13px;
       margin: 0;
     }
+    .setup__error--submit {
+      margin: 12px 0 0;
+      font-size: 14px;
+    }
     .setup__legal {
       display: flex;
       flex-direction: column;
@@ -367,6 +385,8 @@ export class BusinessSetupPage {
   private readonly translate = inject(TranslateService);
 
   protected readonly submitting = signal(false);
+  protected readonly serverFields = signal<Record<string, string>>({});
+  protected readonly submitError = signal<string | null>(null);
   protected readonly categories = TENANT_CATEGORIES;
   private readonly platformId = inject(PLATFORM_ID);
   protected readonly logoDataUrl = signal<string | null>(null);
@@ -411,6 +431,10 @@ export class BusinessSetupPage {
     acceptPrivacy: new FormControl(false, { validators: [Validators.requiredTrue] }),
     acceptTerms: new FormControl(false, { validators: [Validators.requiredTrue] }),
   });
+
+  protected serverField(name: string): string | null {
+    return this.serverFields()[name] ?? null;
+  }
 
   protected login(): void {
     void this.auth.login().subscribe((ok) => {
@@ -490,6 +514,8 @@ export class BusinessSetupPage {
     }
 
     this.submitting.set(true);
+    this.serverFields.set({});
+    this.submitError.set(null);
     this.platform
       .onboardTenant({
         slug: v.slug,
@@ -539,14 +565,13 @@ export class BusinessSetupPage {
         },
         error: (err) => {
           this.submitting.set(false);
-          const detail =
-            typeof err?.error?.error?.message === 'string'
-              ? err.error.error.message
-              : typeof err?.error?.message === 'string'
-                ? err.error.message
-                : 'common.error';
+          const parsed = parseSetupError(err, (key) => this.translate.instant(key));
           const message =
-            err?.status === 401 ? this.translate.instant('onboarding.auth_expired') : detail;
+            err?.status === 401 || parsed.message === 'onboarding.auth_expired'
+              ? this.translate.instant('onboarding.auth_expired')
+              : parsed.message;
+          this.serverFields.set(parsed.fields);
+          this.submitError.set(message);
           this.snackbar.open(message, undefined, { duration: 5000, panelClass: 'snackbar-error' });
         },
       });

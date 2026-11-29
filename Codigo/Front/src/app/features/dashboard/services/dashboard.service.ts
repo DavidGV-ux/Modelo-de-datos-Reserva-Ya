@@ -130,6 +130,22 @@ export class DashboardService {
     this.tenantsCache.clear();
   }
 
+  requestTenantLifecycle(tenantId: string, action: 'archive' | 'delete'): Observable<void> {
+    return this.api.post<void>(`/owner/${tenantId}/lifecycle`, { action }, tenantId).pipe(
+      tap(() => this.invalidateTenants()),
+    );
+  }
+
+  confirmTenantLifecycle(tenantId: string, token: string): Observable<{ status: 'archived' | 'deleted' }> {
+    return this.api
+      .post<{ status: 'archived' | 'deleted' }>(
+        `/owner/${tenantId}/lifecycle/confirm`,
+        { token },
+        tenantId,
+      )
+      .pipe(tap(() => this.invalidateTenants()));
+  }
+
   storedOwnerTenant(): string | null {
     return typeof localStorage !== 'undefined' ? localStorage.getItem(OWNER_TENANT_KEY) : null;
   }

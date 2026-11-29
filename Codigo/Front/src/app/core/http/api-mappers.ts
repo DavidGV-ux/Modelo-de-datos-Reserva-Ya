@@ -35,6 +35,9 @@ export interface BackendTenant {
   phone?: string;
   settings?: BackendTenantConfig;
   bookingStatus: 'active' | 'suspended' | 'migration';
+  status?: 'active' | 'archived' | 'deleted';
+  archivedAt?: string | null;
+  deletedAt?: string | null;
   version?: number;
 }
 
@@ -122,6 +125,9 @@ export function mapTenant(t: BackendTenant): Tenant {
       whatsappPhoneNumberId: t.settings?.whatsappPhoneNumberId,
     },
     bookingStatus: t.bookingStatus,
+    status: t.status ?? (t.deletedAt ? 'deleted' : 'active'),
+    archivedAt: t.archivedAt,
+    deletedAt: t.deletedAt,
     version: t.version ?? 1,
     brandColor: normalizeBrandColor(t.brandColor),
   };
@@ -186,4 +192,7 @@ export interface TenantMembership {
   name: string;
   role: string;
   roles: string[];
+  status?: 'active' | 'archived' | 'deleted';
+  archivedAt?: string | null;
+  deletedAt?: string | null;
 }

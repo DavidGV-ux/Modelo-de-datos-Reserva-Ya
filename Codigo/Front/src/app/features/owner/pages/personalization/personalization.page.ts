@@ -185,6 +185,42 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
               </button>
             </div>
           </mat-card>
+
+          <mat-card class="personalization__card personalization__card--wide">
+            <div class="personalization__card-head">
+              <h2>{{ 'dashboard.lifecycle_title' | translate }}</h2>
+              <p>{{ 'dashboard.lifecycle_subtitle' | translate }}</p>
+            </div>
+
+            @if (branding()?.status && branding()?.status !== 'active') {
+              <p class="personalization__error">{{ 'dashboard.lifecycle_inactive' | translate }}</p>
+            } @else {
+              <div class="personalization__actions">
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [disabled]="lifecycleSending()"
+                  (click)="requestLifecycle('archive')"
+                >
+                  <mat-icon>archive</mat-icon>
+                  {{ 'dashboard.lifecycle_archive' | translate }}
+                </button>
+                <button
+                  mat-button
+                  color="warn"
+                  type="button"
+                  [disabled]="lifecycleSending()"
+                  (click)="requestLifecycle('delete')"
+                >
+                  <mat-icon>delete_forever</mat-icon>
+                  {{ 'dashboard.lifecycle_delete' | translate }}
+                </button>
+                @if (lifecycleSending()) {
+                  <mat-spinner diameter="18" />
+                }
+              </div>
+            }
+          </mat-card>
         </div>
       }
     </div>
@@ -230,6 +266,15 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    .personalization__card--wide {
+      grid-column: 1 / -1;
+    }
+
+    .personalization__error {
+      margin: 0;
+      color: var(--mat-sys-error);
     }
 
     .personalization__card-head {
@@ -440,6 +485,7 @@ export class OwnerPersonalizationPage implements OnInit {
   protected readonly savingColor = signal(false);
   protected readonly uploading = signal(false);
   protected readonly removing = signal(false);
+  protected readonly lifecycleSending = signal(false);
 
   protected readonly presetColors = [
     '#2e7d32',
@@ -564,6 +610,33 @@ export class OwnerPersonalizationPage implements OnInit {
           : this.translate.instant(`dashboard.branding_logo_error_${logoErrorKind(error)}`);
         this.snackbar.open(message, undefined, { duration: 3500 });
       });
+  }
+
+  protected requestLifecycle(action: 'archive' | 'delete'): void {
+    const tenant = this.branding();
+    if (!tenant || this.lifecycleSending()) return;
+    const confirmKey =
+      action === 'archive'
+        ? 'dashboard.lifecycle_archive_confirm'
+        : 'dashboard.lifecycle_delete_confirm';
+    if (!window.confirm(this.translate.instant(confirmKey))) return;
+
+    this.lifecycleSending.set(true);
+    this.dashboard.requestTenantLifecycle(tenant.tenantId, action).subscribe({
+      next: () => {
+        this.lifecycleSending.set(false);
+        this.snackbar.open(this.translate.instant('dashboard.lifecycle_sent'), undefined, {
+          duration: 5000,
+        });
+      },
+      error: () => {
+        this.lifecycleSending.set(false);
+        this.snackbar.open(this.translate.instant('dashboard.lifecycle_error'), undefined, {
+          duration: 4000,
+          panelClass: 'snackbar-error',
+        });
+      },
+    });
   }
 
   protected removeLogo(): void {
