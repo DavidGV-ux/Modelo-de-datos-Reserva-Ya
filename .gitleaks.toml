@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+# Tokens de verificación inventados en los tests de auth; nunca son credenciales reales.
+[allowlist]
+regexes = ['''^RY-(ab12cd34ef56|65ab12cd34ef)$''']

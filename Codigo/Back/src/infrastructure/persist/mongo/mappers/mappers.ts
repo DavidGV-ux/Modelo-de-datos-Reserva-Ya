@@ -45,6 +45,9 @@ function settingsFromDoc(doc: Doc): Tenant['settings'] {
       ? s.booking_mode
       : undefined,
     capacityPerSlot: s.capacity_per_slot == null ? undefined : intToNumber(s.capacity_per_slot),
+    bankAccountEncrypted: s.bank_account_encrypted as string | undefined,
+    bankAccountLast4: s.bank_account_last4 as string | undefined,
+    bankName: s.bank_name as string | undefined,
   };
 }
 
@@ -53,6 +56,15 @@ export function tenantToDomain(doc: Doc): Tenant {
     id: idToStr(doc._id),
     tenantId: String(doc.tenant_id ?? ''),
     slug: String(doc.slug ?? ''),
+    status: (doc.status as Tenant['status']) ?? 'active',
+    archivedAt: doc.archived_at ? dateToIso(doc.archived_at) : null,
+    lifecycleRequest: doc.lifecycle_request
+      ? {
+          action: String((doc.lifecycle_request as Doc).action ?? 'archive') as 'archive' | 'delete',
+          tokenHash: String((doc.lifecycle_request as Doc).token_hash ?? ''),
+          expiresAt: String((doc.lifecycle_request as Doc).expires_at ?? ''),
+        }
+      : null,
     planId: String(doc.plan_code ?? ''),
     name: String(doc.name ?? ''),
     tagline: String(doc.tagline ?? ''),
@@ -67,6 +79,10 @@ export function tenantToDomain(doc: Doc): Tenant {
     brandColor: typeof doc.brand_color === 'string' ? doc.brand_color : undefined,
     address: doc.address as string | undefined,
     phone: doc.phone as string | undefined,
+    legalAcceptance:
+      typeof doc.legal_accepted_at === 'string' && typeof doc.legal_version === 'string'
+        ? { acceptedAt: doc.legal_accepted_at, version: doc.legal_version }
+        : undefined,
     settings: settingsFromDoc(doc),
     bookingStatus: (doc.booking_status as Tenant['bookingStatus']) ?? 'active',
     version: intToNumber(doc.version ?? 1),

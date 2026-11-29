@@ -18,6 +18,9 @@ export interface TenantConfig {
   upfrontPercent: number;
   paymentTimeoutMinutes: number;
   whatsappPhoneNumberId?: string;
+  bankName?: string;
+  bankAccount?: string;
+  bankAccountLast4?: string;
 }
 
 export interface Tenant {

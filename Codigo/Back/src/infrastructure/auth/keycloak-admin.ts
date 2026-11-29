@@ -30,6 +30,7 @@ export class KeycloakAdminGateway implements IdentityGateway {
   private readonly realm: string;
   private readonly clientId: string;
   private readonly clientSecret: string;
+  private readonly verifyClientId: string;
   private token: { value: string; expiresAt: number } | null = null;
 
   constructor(input: {
@@ -37,11 +38,13 @@ export class KeycloakAdminGateway implements IdentityGateway {
     realm: string;
     clientId: string;
     clientSecret: string;
+    verifyClientId?: string;
   }) {
     this.baseUrl = input.baseUrl.replace(/\/$/, '');
     this.realm = input.realm;
     this.clientId = input.clientId;
     this.clientSecret = input.clientSecret;
+    this.verifyClientId = input.verifyClientId ?? input.clientId;
   }
 
   private async accessToken(): Promise<string> {
@@ -138,12 +141,16 @@ export class KeycloakAdminGateway implements IdentityGateway {
     enabled?: boolean;
   }): Promise<{ sub: string }> {
     // `persistentPassword` solo define si la contraseña es definitiva. El email
-    // NUNCA se marca verificado sin prueba: en autorregistro se encola VERIFY_EMAIL.
+    // NUNCA se marca verificado sin prueba: el autorregistro (que no pasa
+    // requiredActions) encola VERIFY_EMAIL. Si el caller lo entrega explícitamente,
+    // esa lista es la definitiva: el registro verificado por WhatsApp pasa []
+    // porque ya hay prueba del número y no hay correo que verificar.
     const persistent = Boolean(input.persistentPassword);
-    const requiredActions = [...(input.requiredActions ?? [])];
-    if (persistent && !requiredActions.includes('VERIFY_EMAIL')) {
-      requiredActions.push('VERIFY_EMAIL');
-    }
+    const requiredActions = input.requiredActions
+      ? [...input.requiredActions]
+      : persistent
+        ? ['VERIFY_EMAIL']
+        : [];
     const res = await this.request('POST', `/admin/realms/${this.realm}/users`, {
       username: input.username,
       email: input.email,
@@ -162,7 +169,28 @@ export class KeycloakAdminGateway implements IdentityGateway {
     });
     const expected = [201, 200];
     if (!expected.includes(res.status)) {
-      throw new Error(`Identity provider user creation failed (${res.status})`);
+      // Solo reutilizar el usuario ante un 400 de DUPLICADO. Un 400 por
+      // contraseña inválida debe propagarse con su motivo, no buscar otro usuario.
+      let detail = '';
+      if (res.status === 400) {
+        try {
+          const body = (await res.json()) as {
+            errorMessage?: string;
+            error_description?: string;
+            error?: string;
+          };
+          detail = String(body.errorMessage ?? body.error_description ?? body.error ?? '');
+        } catch {
+          // Respuesta sin cuerpo JSON: no hay motivo que propagar.
+        }
+      }
+      if (res.status === 400 && input.email && /exist|duplicate|already|conflict/i.test(detail)) {
+        const existing = await this.findByEmail(input.email);
+        if (existing?.sub) return { sub: existing.sub };
+      }
+      throw new Error(
+        `Identity provider user creation failed (${res.status})${detail ? `: ${detail.slice(0, 200)}` : ''}`,
+      );
     }
     const location = res.headers.get('location');
     if (!location) {
@@ -176,6 +204,21 @@ export class KeycloakAdminGateway implements IdentityGateway {
     if (!path) throw new Error(`Identity provider user ${sub} not found`);
     const res = await this.request('PUT', path, { enabled });
     if (!res.ok && res.status !== 204) {
+      throw new Error(`Identity provider user update failed (${res.status})`);
+    }
+  }
+
+  async updateUser(
+    sub: string,
+    input: { email?: string; firstName?: string; lastName?: string },
+  ): Promise<void> {
+    const path = await this.userPath(sub);
+    if (!path) throw new Error(`Identity provider user ${sub} not found`);
+    // El PUT reemplaza la representación: partial-upsert borraría username,
+    // enabled o requiredActions que el panel de perfil no conoce.
+    const current = (await (await this.request('GET', path)).json()) as Record<string, unknown>;
+    const res = await this.request('PUT', path, { ...current, ...input });
+    if (!res.ok) {
       throw new Error(`Identity provider user update failed (${res.status})`);
     }
   }
@@ -207,6 +250,19 @@ export class KeycloakAdminGateway implements IdentityGateway {
     const mapped = await this.request('POST', `${path}/role-mappings/realm`, [roleRep]);
     if (!mapped.ok && mapped.status !== 204) {
       throw new Error(`Identity provider role mapping failed (${mapped.status})`);
+    }
+  }
+
+  async sendVerifyEmail(sub: string, redirectUri: string): Promise<void> {
+    const path = await this.userPath(sub);
+    if (!path) throw new Error(`Identity provider user ${sub} not found`);
+    const query = new URLSearchParams({
+      client_id: this.verifyClientId,
+      redirect_uri: redirectUri,
+    });
+    const res = await this.request('PUT', `${path}/send-verify-email?${query.toString()}`);
+    if (!res.ok && res.status !== 204) {
+      throw new Error(`Identity provider verification email failed (${res.status})`);
     }
   }
 }

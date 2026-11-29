@@ -29,6 +29,14 @@ export interface SoftDeleteFields {
   deletedAt: string | null;
 }
 
+export type TenantLifecycleStatus = 'active' | 'archived' | 'deleted';
+
+export interface TenantLifecycleRequest {
+  action: 'archive' | 'delete';
+  tokenHash: string;
+  expiresAt: string;
+}
+
 export interface Plan {
   id: string;
   name: string;
@@ -57,6 +65,12 @@ export interface TenantConfig {
    */
   bookingMode?: 'exclusive' | 'capacity';
   capacityPerSlot?: number;
+  /** Cifrado en reposo; nunca se devuelve fuera del panel del dueño. */
+  bankAccountEncrypted?: string;
+  bankAccountLast4?: string;
+  bankName?: string;
+  /** Solo en respuestas al dueño autenticado; nunca se persiste. */
+  bankAccount?: string;
 }
 
 export interface Tenant {
@@ -64,6 +78,9 @@ export interface Tenant {
   tenantId: string;
   slug: string;
   deletedAt?: string | null;
+  status?: TenantLifecycleStatus;
+  archivedAt?: string | null;
+  lifecycleRequest?: TenantLifecycleRequest | null;
   planId: string;
   name: string;
   tagline: string;
@@ -79,6 +96,8 @@ export interface Tenant {
   brandColor?: string;
   address?: string;
   phone?: string;
+  /** Aceptación de políticas exigida al crear el negocio. */
+  legalAcceptance?: { acceptedAt: string; version: string };
   settings: TenantConfig;
   bookingStatus: BookingStatus;
   version: number;

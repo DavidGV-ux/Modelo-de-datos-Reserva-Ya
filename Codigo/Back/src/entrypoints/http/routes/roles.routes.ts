@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { AppServices } from '../../../application/container';
-import { ForbiddenError, NotFoundError, ValidationError } from '../../../shared/errors';
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from '../../../shared/errors';
 import { asyncRoute } from '../middleware/errors';
 import {
   requireAuth,
@@ -11,6 +11,7 @@ import {
 import { KeycloakVerifier } from '../../../infrastructure/auth/keycloak';
 import { z } from 'zod';
 import { WeeklySchedule } from '../../../domain/entities/catalog';
+import { env } from '../../../config/env';
 import { param } from './params';
 
 const serviceSchema = z.object({
@@ -39,8 +40,19 @@ export const versionedPatch = z.object({
     .strict(),
 });
 
+export const professionalName = z
+  .string()
+  .trim()
+  .min(2)
+  .max(100)
+  .regex(/^[^\d]+$/, 'name must not contain digits');
+
+const professionalPatchSchema = versionedPatch.extend({
+  patch: versionedPatch.shape.patch.extend({ name: professionalName.optional() }),
+});
+
 const professionalSchema = z.object({
-  name: z.string().min(1),
+  name: professionalName,
   title: z.string().optional(),
   avatarUrl: z.string().optional(),
   serviceIds: z.array(z.string().min(1)).min(1),
@@ -56,7 +68,7 @@ const blockSchema = z.object({
 });
 
 const inviteProfessionalSchema = z.object({
-  name: z.string().min(1),
+  name: professionalName,
   title: z.string().optional(),
   avatarUrl: z.string().optional(),
   email: z.string().email(),
@@ -65,9 +77,33 @@ const inviteProfessionalSchema = z.object({
   weeklySchedule: z.record(z.string(), z.array(z.object({ start: z.string(), end: z.string() }))).optional(),
 });
 
-const profileSchema = z.object({
-  phone: z.string().min(7, 'teléfono requerido'),
-  city: z.string().optional(),
+const profileSchema = z
+  .object({
+    phone: z.string().min(7, 'teléfono requerido').optional(),
+    city: z.string().optional(),
+    name: z.string().min(1).optional(),
+    email: z.string().email().optional(),
+  })
+  .refine(
+    (d) =>
+      d.phone !== undefined ||
+      d.city !== undefined ||
+      d.name !== undefined ||
+      d.email !== undefined,
+    { message: 'at least one profile field must be provided' },
+  );
+
+const lifecycleSchema = z.object({
+  action: z.enum(['archive', 'delete']),
+});
+const lifecycleConfirmSchema = z.object({
+  token: z.string().min(1),
+});
+
+const phoneChangeSchema = z.object({ phone: z.string().min(7, 'teléfono requerido') });
+const phoneResendSchema = z.object({
+  id: z.string().min(1),
+  phone: z.string().optional(),
 });
 
 const brandingSchema = z.object({
@@ -79,6 +115,35 @@ const brandingLogoSchema = z.object({
   version: z.number().int().min(1),
   image: z.string().min(1).max(600_000),
 });
+
+export const ownerSettingsSchema = z
+  .object({
+    version: z.number().int().min(1).optional(),
+    reminderHours: z.number().int().min(1).max(72).optional(),
+    preferredNotificationChannel: z.enum(['whatsapp', 'email', 'sms']).optional(),
+    whatsappPhoneNumberId: z.string().trim().min(1).max(64).optional(),
+    bankName: z.string().trim().min(1).max(80).optional(),
+    bankAccount: z
+      .string()
+      .trim()
+      .min(4)
+      .max(34)
+      .regex(/^\d[\d\s-]*$/, 'invalid bank account')
+      .optional(),
+  })
+  .strict()
+  .refine(
+    (d) =>
+      d.reminderHours !== undefined ||
+      d.preferredNotificationChannel !== undefined ||
+      d.whatsappPhoneNumberId !== undefined ||
+      d.bankName !== undefined ||
+      d.bankAccount !== undefined,
+    { message: 'at least one setting field must be provided' },
+  )
+  .refine((d) => !d.bankAccount || !!d.bankName, {
+    message: 'bankName is required with bankAccount',
+  });
 
 export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): Router {
   const router = Router();
@@ -98,6 +163,46 @@ export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): 
         role,
       });
       res.json(tenants);
+    }),
+  );
+
+  router.post(
+    '/owner/:tenantId/lifecycle',
+    requireAuth(verifier),
+    requireTenantMembership(services, ['owner']),
+    asyncRoute(async (req, res) => {
+      const parsed = lifecycleSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new ValidationError('invalid lifecycle payload', { issues: parsed.error.issues });
+      }
+      const result = await services.onboarding.requestLifecycleChange({
+        actor: {
+          keycloakUserId: req.principal!.sub,
+          email: req.principal!.email,
+        },
+        tenantId: param(req, 'tenantId'),
+        action: parsed.data.action,
+        frontBaseUrl: env.frontBaseUrl,
+      });
+      res.json({ ...result, message: 'Revisa tu correo para confirmar esta acción.' });
+    }),
+  );
+
+  router.post(
+    '/owner/:tenantId/lifecycle/confirm',
+    requireAuth(verifier),
+    requireTenantMembership(services, ['owner']),
+    asyncRoute(async (req, res) => {
+      const parsed = lifecycleConfirmSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new ValidationError('invalid lifecycle confirmation', { issues: parsed.error.issues });
+      }
+      const result = await services.onboarding.confirmLifecycleChange({
+        actor: { keycloakUserId: req.principal!.sub },
+        tenantId: param(req, 'tenantId'),
+        token: parsed.data.token,
+      });
+      res.json(result);
     }),
   );
 
@@ -129,14 +234,96 @@ export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): 
       if (!parsed.success) {
         throw new ValidationError('invalid profile payload', { issues: parsed.error.issues });
       }
+      const sub = req.principal!.sub;
+      const current = await services.profile.get(sub);
+      if (current?.phoneVerified && parsed.data.phone) {
+        const currentDigits = current.phone.replace(/[^0-9]/g, '');
+        const submittedDigits = parsed.data.phone.replace(/[^0-9]/g, '');
+        if (currentDigits !== submittedDigits) {
+          throw new ValidationError('phone change requires WhatsApp verification', {
+            code: 'PHONE_CHANGE_REQUIRES_VERIFICATION',
+          });
+        }
+      }
+
+      if (parsed.data.email || parsed.data.name) {
+        if (parsed.data.email) {
+          const owner = await services.identity.findByEmail(parsed.data.email);
+          if (owner && owner.sub !== sub) {
+            throw new ConflictError('EMAIL_TAKEN', 'email is already in use');
+          }
+        }
+        // El PUT de Keycloak reemplaza la representación: enviar siempre correo
+        // y nombre evita borrar el campo que el usuario no editó.
+        const [firstName, ...rest] = (parsed.data.name ?? req.principal!.name ?? '')
+          .trim()
+          .split(/\s+/);
+        await services.identity.updateUser(sub, {
+          email: parsed.data.email ?? req.principal!.email,
+          firstName: firstName || undefined,
+          lastName: rest.join(' ') || undefined,
+        });
+      }
+
       const saved = await services.profile.save({
-        keycloakUserId: req.principal!.sub,
-        phone: parsed.data.phone,
-        city: parsed.data.city,
-        name: req.principal!.name,
-        email: req.principal!.email,
+        keycloakUserId: sub,
+        phone: parsed.data.phone ?? current?.phone ?? '',
+        city: parsed.data.city ?? current?.city,
+        name: parsed.data.name ?? req.principal!.name,
+        email: parsed.data.email ?? req.principal!.email,
       });
       res.json({ profile: saved });
+    }),
+  );
+
+  router.post(
+    '/me/profile/phone/change',
+    requireAuth(verifier),
+    asyncRoute(async (req, res) => {
+      const parsed = phoneChangeSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new ValidationError('invalid phone change payload', { issues: parsed.error.issues });
+      }
+      const result = await services.profile.changePhone({
+        keycloakUserId: req.principal!.sub,
+        phone: parsed.data.phone,
+      });
+      res.json({ ok: true, id: result.id, verificationToken: result.verificationToken });
+    }),
+  );
+
+  router.post(
+    '/me/profile/phone/resend',
+    requireAuth(verifier),
+    asyncRoute(async (req, res) => {
+      const parsed = phoneResendSchema.safeParse(req.body ?? {});
+      if (!parsed.success) {
+        throw new ValidationError('invalid phone resend payload', { issues: parsed.error.issues });
+      }
+      const pending = await services.profile.getPendingById(parsed.data.id);
+      if (!pending) {
+        throw new ValidationError('no pending registration', { code: 'NO_PENDING_REGISTRATION' });
+      }
+      if (pending.keycloakUserId !== req.principal!.sub) {
+        throw new ForbiddenError('cannot resend another user verification');
+      }
+      const result = await services.profile.resendCode({
+        id: parsed.data.id,
+        phone: parsed.data.phone,
+      });
+      res.json({ ok: true, id: result.id, verificationToken: result.verificationToken });
+    }),
+  );
+
+  router.get(
+    '/me/profile/phone/status/:id',
+    requireAuth(verifier),
+    asyncRoute(async (req, res) => {
+      const status = await services.profile.getPhoneChangeStatus(
+        param(req, 'id'),
+        req.principal!.sub,
+      );
+      res.json({ ok: true, ...status });
     }),
   );
 
@@ -213,6 +400,41 @@ export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): 
         tenantId: param(req, 'tenantId'),
         actor: req.principal!.sub,
         version,
+      });
+      res.json(tenant);
+    }),
+  );
+
+  // B-03 (RF-2.8): Consultar y actualizar configuración de notificaciones/recordatorios del negocio
+  router.get(
+    '/owner/:tenantId/settings',
+    requireAuth(verifier),
+    requireTenantHeader,
+    requireTenantMembership(services, ['owner']),
+    asyncRoute(async (req, res) => {
+      res.json(await services.tenants.getOwnerSettings(param(req, 'tenantId')));
+    }),
+  );
+
+  router.patch(
+    '/owner/:tenantId/settings',
+    requireAuth(verifier),
+    requireTenantHeader,
+    requireTenantMembership(services, ['owner']),
+    asyncRoute(async (req, res) => {
+      const parsed = ownerSettingsSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new ValidationError('invalid settings payload', { issues: parsed.error.issues });
+      }
+      const tenant = await services.tenants.updateSettings({
+        tenantId: param(req, 'tenantId'),
+        actor: req.principal!.sub,
+        version: parsed.data.version,
+        reminderHours: parsed.data.reminderHours,
+        preferredNotificationChannel: parsed.data.preferredNotificationChannel,
+        whatsappPhoneNumberId: parsed.data.whatsappPhoneNumberId,
+        bankName: parsed.data.bankName,
+        bankAccount: parsed.data.bankAccount,
       });
       res.json(tenant);
     }),
@@ -415,7 +637,7 @@ export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): 
     requireTenantHeader,
     requireTenantMembership(services, ['owner']),
     asyncRoute(async (req, res) => {
-      const parsed = versionedPatch.safeParse(req.body);
+      const parsed = professionalPatchSchema.safeParse(req.body);
       if (!parsed.success) throw new ValidationError('invalid patch', { issues: parsed.error.issues });
       const professional = await services.catalog.updateProfessional({
         tenantId: param(req, 'tenantId'),
@@ -443,6 +665,21 @@ export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): 
         expectedVersion: version,
       });
       res.status(204).end();
+    }),
+  );
+
+  router.get(
+    '/owner/:tenantId/reports',
+    requireAuth(verifier),
+    requireTenantHeader,
+    requireTenantMembership(services, ['owner']),
+    asyncRoute(async (req, res) => {
+      const report = await services.dashboard.ownerReport({
+        tenantId: param(req, 'tenantId'),
+        from: requiredStr(req.query.from),
+        to: requiredStr(req.query.to),
+      });
+      res.json(report);
     }),
   );
 
@@ -509,6 +746,28 @@ export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): 
         actor: req.principal!.sub,
       });
       res.status(201).json(block);
+    }),
+  );
+
+  router.post(
+    '/professional/:tenantId/appointments/:appointmentId/cancel',
+    requireAuth(verifier),
+    requireTenantHeader,
+    requireTenantMembership(services, ['professional']),
+    asyncRoute(async (req, res) => {
+      const tenantId = param(req, 'tenantId');
+      // El profesional sale siempre del token: no se acepta uno enviado por el cliente.
+      const professionalId = await resolveProfessionalForUser(services, tenantId, req.principal!.sub);
+      const reason = typeof req.body?.reason === 'string' ? req.body.reason : undefined;
+      const appointment = await services.booking.cancelAppointment({
+        tenantId,
+        appointmentId: param(req, 'appointmentId'),
+        requestedBy: 'professional',
+        professionalId,
+        reason,
+        actor: req.principal!.sub,
+      });
+      res.json(appointment);
     }),
   );
 

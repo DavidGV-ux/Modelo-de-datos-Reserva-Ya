@@ -3,11 +3,11 @@ import { AvailabilityBlock, TimeSlot } from '../entities/availability';
 import { Professional, Service } from '../entities/catalog';
 import { LedgerEntry, PaymentTransaction } from '../entities/payments';
 import { Notification } from '../entities/notifications';
-import { Plan, Tenant } from '../entities/tenant';
+import { Plan, Tenant, TenantLifecycleRequest, TenantLifecycleStatus } from '../entities/tenant';
 import { PlatformUser, TenantUser } from '../entities/notifications';
 import { UserProfile } from '../entities/profile';
 import { PendingRegistration } from '../entities/pending-registration';
-import { AppointmentStatus, SlotOccupation } from '../entities/types';
+import { AppointmentStatus, NotificationChannel, NotificationType, SlotOccupation } from '../entities/types';
 
 export interface Page<T> {
   items: T[];
@@ -27,6 +27,16 @@ export interface TenantRepository {
   create(tenant: Tenant, actor: string): Promise<Tenant>;
   update(tenant: Tenant, actor: string): Promise<Tenant>;
   softDelete(tenantId: string, actor: string): Promise<void>;
+  setLifecycleRequest(
+    tenantId: string,
+    request: TenantLifecycleRequest | null,
+    actor: string,
+  ): Promise<void>;
+  applyLifecycle(
+    tenantId: string,
+    status: Exclude<TenantLifecycleStatus, 'active'>,
+    actor: string,
+  ): Promise<Tenant>;
 }
 
 /**
@@ -167,6 +177,8 @@ export interface PaymentTransactionRepository {
 export interface LedgerRepository {
   create(entry: LedgerEntry): Promise<LedgerEntry>;
   findByTenant(tenantId: string, limit?: number): Promise<LedgerEntry[]>;
+  /** Todos los asientos con timestamp en [from, to) (ISO), del más reciente al más antiguo. */
+  findByTenantRange(tenantId: string, from: string, to: string): Promise<LedgerEntry[]>;
   findByAppointment(tenantId: string, appointmentId: string): Promise<LedgerEntry[]>;
 }
 
@@ -174,6 +186,14 @@ export interface NotificationRepository {
   create(notification: Notification): Promise<Notification>;
   markSent(id: string, providerMessageId?: string): Promise<void>;
   markFailed(id: string, error: string): Promise<void>;
+  markFallbackSent?(id: string, providerMessageId?: string, error?: string): Promise<void>;
+  findByAppointmentTypeChannel?(
+    tenantId: string,
+    appointmentId: string,
+    type: NotificationType,
+    channel: NotificationChannel,
+  ): Promise<Notification | null>;
+  findByAppointment?(tenantId: string, appointmentId: string): Promise<Notification[]>;
 }
 
 export interface TenantUserRepository {

@@ -188,6 +188,48 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
 
           <mat-card class="personalization__card personalization__card--wide">
             <div class="personalization__card-head">
+              <h2>{{ 'dashboard.bank_title' | translate }}</h2>
+              <p>{{ 'dashboard.bank_hint' | translate }}</p>
+            </div>
+            <div class="bank-fields">
+              <label>
+                <span>{{ 'dashboard.bank_name' | translate }}</span>
+                <input type="text" maxlength="80" [value]="bankName()" (input)="onBankName($any($event.target).value)" />
+              </label>
+              <label>
+                <span>{{ 'dashboard.bank_account' | translate }}</span>
+                <input
+                  type="text"
+                  inputmode="numeric"
+                  maxlength="34"
+                  [value]="bankAccount()"
+                  (input)="onBankAccount($any($event.target).value)"
+                />
+              </label>
+            </div>
+            @if (bankLast4()) {
+              <p class="bank-current">{{ 'dashboard.bank_account_last4' | translate: { last4: bankLast4() } }}</p>
+            }
+            <div class="personalization__actions">
+              <button
+                mat-flat-button
+                color="primary"
+                type="button"
+                [disabled]="savingBank() || !bankDirty()"
+                (click)="saveBank()"
+              >
+                @if (savingBank()) {
+                  <mat-spinner diameter="18" />
+                } @else {
+                  <mat-icon>save</mat-icon>
+                }
+                {{ 'dashboard.bank_save' | translate }}
+              </button>
+            </div>
+          </mat-card>
+
+          <mat-card class="personalization__card personalization__card--wide">
+            <div class="personalization__card-head">
               <h2>{{ 'dashboard.lifecycle_title' | translate }}</h2>
               <p>{{ 'dashboard.lifecycle_subtitle' | translate }}</p>
             </div>
@@ -275,6 +317,39 @@ import { DEFAULT_BRAND_COLOR, contrastColor, normalizeBrandColor } from '../../.
     .personalization__error {
       margin: 0;
       color: var(--mat-sys-error);
+    }
+
+    .bank-fields {
+      display: grid;
+      gap: 14px;
+
+      @media (min-width: 620px) {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      label {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 600;
+
+        input {
+          padding: 10px 12px;
+          border: 1px solid var(--mat-sys-outline-variant);
+          border-radius: 10px;
+          font: inherit;
+          font-weight: 400;
+          background: var(--mat-sys-surface);
+          color: var(--mat-sys-on-surface);
+        }
+      }
+    }
+
+    .bank-current {
+      margin: 0;
+      font-size: 13px;
+      color: var(--mat-sys-on-surface-variant);
     }
 
     .personalization__card-head {
@@ -486,6 +561,11 @@ export class OwnerPersonalizationPage implements OnInit {
   protected readonly uploading = signal(false);
   protected readonly removing = signal(false);
   protected readonly lifecycleSending = signal(false);
+  protected readonly bankName = signal('');
+  protected readonly bankAccount = signal('');
+  protected readonly bankLast4 = signal('');
+  protected readonly savingBank = signal(false);
+  protected readonly bankDirty = signal(false);
 
   protected readonly presetColors = [
     '#2e7d32',
@@ -525,6 +605,10 @@ export class OwnerPersonalizationPage implements OnInit {
           this.selectedColor.set(color);
           this.previewOnColor.set(contrastColor(color));
           this.colorDirty.set(false);
+          this.bankName.set(tenant.settings.bankName ?? '');
+          this.bankAccount.set(tenant.settings.bankAccount ?? '');
+          this.bankLast4.set(tenant.settings.bankAccountLast4 ?? '');
+          this.bankDirty.set(false);
           this.loading.set(false);
         },
         error: () => {
@@ -576,6 +660,43 @@ export class OwnerPersonalizationPage implements OnInit {
       error: () => {
         this.savingColor.set(false);
         this.snackbar.open(this.translate.instant('dashboard.branding_color_error'), undefined, { duration: 3000 });
+      },
+    });
+  }
+
+  protected onBankName(value: string): void {
+    this.bankName.set(value);
+    this.bankDirty.set(true);
+  }
+
+  protected onBankAccount(value: string): void {
+    this.bankAccount.set(value);
+    this.bankDirty.set(true);
+  }
+
+  protected saveBank(): void {
+    const tenant = this.branding();
+    if (!tenant || this.savingBank()) return;
+    const name = this.bankName().trim();
+    const account = this.bankAccount().trim();
+    if (!name || account.replace(/\D/g, '').length < 4) {
+      this.snackbar.open(this.translate.instant('dashboard.bank_invalid'), undefined, { duration: 3000 });
+      return;
+    }
+    this.savingBank.set(true);
+    this.dashboard.updateOwnerSettings(tenant.tenantId, tenant.version, name, account).subscribe({
+      next: (updated) => {
+        this.branding.set(updated);
+        this.bankName.set(updated.settings.bankName ?? '');
+        this.bankAccount.set(updated.settings.bankAccount ?? '');
+        this.bankLast4.set(updated.settings.bankAccountLast4 ?? '');
+        this.bankDirty.set(false);
+        this.savingBank.set(false);
+        this.snackbar.open(this.translate.instant('dashboard.bank_saved'), undefined, { duration: 2500 });
+      },
+      error: () => {
+        this.savingBank.set(false);
+        this.snackbar.open(this.translate.instant('dashboard.bank_error'), undefined, { duration: 3000 });
       },
     });
   }

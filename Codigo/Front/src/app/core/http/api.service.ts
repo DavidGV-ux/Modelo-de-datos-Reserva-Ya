@@ -62,4 +62,11 @@ export class ApiService {
       headers: this.defaultHeaders(tenantId),
     });
   }
+
+  download(path: string, tenantId?: string): Observable<Blob> {
+    return this.http.get(`${environment.apiBaseUrl}${path}`, {
+      headers: this.defaultHeaders(tenantId),
+      responseType: 'blob',
+    });
+  }
 }

@@ -71,3 +71,9 @@ export function hasInappropriateText(value: string | null | undefined): boolean 
 export function inappropriateTextValidator(control: AbstractControl): ValidationErrors | null {
   return hasInappropriateText(control.value as string | null) ? { inappropriateText: true } : null;
 }
+
+/** Los nombres de profesionales no admiten dígitos. */
+export function noDigitsValidator(control: AbstractControl): ValidationErrors | null {
+  const value = typeof control.value === 'string' ? control.value : '';
+  return value && /\d/.test(value) ? { noDigits: true } : null;
+}

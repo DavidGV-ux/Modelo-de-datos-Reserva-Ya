@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'node:crypto';
 import { Router } from 'express';
 import { AppServices } from '../../../application/container';
 import { ForbiddenError, ValidationError } from '../../../shared/errors';
@@ -19,7 +20,9 @@ export function whatsappRouter(services: AppServices, verifier: KeycloakVerifier
     const sent =
       (typeof header === 'string' ? header : undefined) ??
       (typeof auth === 'string' && auth.startsWith('Bearer ') ? auth.slice(7) : undefined);
-    if (!secret || !sent || sent !== secret) {
+    const a = Buffer.from(sent ?? '');
+    const b = Buffer.from(secret ?? '');
+    if (!secret || a.length !== b.length || !timingSafeEqual(a, b)) {
       throw new ForbiddenError('invalid whatsapp bot secret');
     }
   };
@@ -36,13 +39,35 @@ export function whatsappRouter(services: AppServices, verifier: KeycloakVerifier
     }),
   );
 
+  // RF-4.4: Resolver tenant activo por phone_number_id de Meta (404 si no existe)
+  router.get(
+    '/tenant',
+    asyncRoute(async (req, res) => {
+      guard(req.headers);
+      if (typeof req.query.phoneNumberId !== 'string' || !req.query.phoneNumberId.trim()) {
+        throw new ValidationError('phoneNumberId query param is required');
+      }
+      const tenant = await services.whatsapp.resolveTenantByPhoneNumberId(req.query.phoneNumberId);
+      if (!tenant) {
+        res.status(404).json({ error: { code: 'TENANT_NOT_FOUND', message: 'No active tenant associated with this WhatsApp phone_number_id' } });
+        return;
+      }
+      res.json(tenant);
+    }),
+  );
+
   // Verificación de código por WhatsApp (llamada desde el webhook del bot).
   // Valida el código contra pending_registrations y, si es válido, crea el
   // usuario en Keycloak + user_profiles (registro completado).
-  const verifyCodeByPhoneSchema = z.object({
-    phone: z.string().min(1),
-    code: z.string().regex(/^\d{6}$/),
-  });
+  const verifyCodeByPhoneSchema = z
+    .object({
+      phone: z.string().min(1),
+      code: z.string().regex(/^\d{6}$/).optional(),
+      verificationToken: z.string().regex(/^RY-[0-9a-f]{12}$/i).optional(),
+    })
+    .refine((v) => Boolean(v.code || v.verificationToken), {
+      message: 'code or verificationToken is required',
+    });
 
   router.post(
     '/verify-code',
@@ -55,20 +80,31 @@ export function whatsappRouter(services: AppServices, verifier: KeycloakVerifier
         });
       }
 
-      const phoneDigits = parsed.data.phone.replace(/[^0-9]/g, '');
-      const { id } = await services.profile.verifyPendingByPhone({
-        phone: parsed.data.phone,
-        code: parsed.data.code,
-      });
+      const verified = parsed.data.verificationToken
+        ? await services.profile.verifyVerificationTokenByPhone({
+            phone: parsed.data.phone,
+            token: parsed.data.verificationToken,
+          })
+        : await services.profile.verifyPendingByPhone({
+            phone: parsed.data.phone,
+            code: parsed.data.code ?? '',
+          });
+      const { id } = verified;
+      // El pending de un usuario autenticado solo cambia su perfil; el registro
+      // completo crea el usuario en Keycloak desde cero.
+      const pending = await services.profile.getPendingById(id);
 
-      // Completar el registro: crear en Keycloak + user_profiles
-      // (usa los datos guardados en pending_registrations).
-      const { keycloakUserId } = await services.profile.completeRegistration({
-        id,
-        identity: {
-          createUser: (input) => services.identity.createUser(input),
-        },
-      });
+      let keycloakUserId: string;
+      if (pending?.keycloakUserId) {
+        ({ keycloakUserId } = await services.profile.completePhoneChange(id, pending.keycloakUserId));
+      } else {
+        ({ keycloakUserId } = await services.profile.completeRegistration({
+          id,
+          identity: {
+            createUser: (input) => services.identity.createUser(input),
+          },
+        }));
+      }
 
       res.json({ ok: true, keycloakUserId });
     }),
