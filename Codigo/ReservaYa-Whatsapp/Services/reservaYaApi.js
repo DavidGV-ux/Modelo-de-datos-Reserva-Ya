@@ -17,7 +17,9 @@ class ReservaYaApi {
   }
 
   async post(path, body) {
-    const { data } = await this.client.post(path, body);
+    const { data } = await this.client.post(path, body, {
+      headers: config.reservaYa.botSecret ? { 'x-whatsapp-secret': config.reservaYa.botSecret } : {},
+    });
     return data;
   }
 
