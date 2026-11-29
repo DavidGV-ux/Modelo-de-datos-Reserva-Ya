@@ -1,0 +1,8 @@
+[extend]
+useDefault = true
+
+# Tokens de verificación inventados en los tests de auth; nunca son credenciales reales.
+[[allowlists]]
+description = "Fixtures de tokens de verificación en pruebas"
+targetRules = ["generic-api-key"]
+regexes = ['''RY-(ab12cd34ef56|65ab12cd34ef)''']
