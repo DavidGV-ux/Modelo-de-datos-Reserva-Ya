@@ -16,6 +16,9 @@ interface BackendTenantConfig {
   advancePaymentPercentage?: number;
   reminderHours?: number;
   whatsappPhoneNumberId?: string;
+  bankName?: string;
+  bankAccount?: string;
+  bankAccountLast4?: string;
 }
 
 export interface BackendTenant {
@@ -123,6 +126,9 @@ export function mapTenant(t: BackendTenant): Tenant {
       upfrontPercent: t.settings?.advancePaymentPercentage ?? 30,
       paymentTimeoutMinutes: t.settings?.paymentTimeoutMinutes ?? 15,
       whatsappPhoneNumberId: t.settings?.whatsappPhoneNumberId,
+      bankName: t.settings?.bankName,
+      bankAccount: t.settings?.bankAccount,
+      bankAccountLast4: t.settings?.bankAccountLast4,
     },
     bookingStatus: t.bookingStatus,
     status: t.status ?? (t.deletedAt ? 'deleted' : 'active'),

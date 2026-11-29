@@ -60,6 +60,19 @@ export interface AdminTenantRow {
   status: 'active' | 'suspended';
 }
 
+export interface SettlementRow {
+  tenantId: string;
+  slug: string;
+  name: string;
+  currency: string;
+  completedAppointments: number;
+  approvedTransactions: number;
+  income: number;
+  refunds: number;
+  net: number;
+  reasons: string[];
+}
+
 interface BackendOwnerOverview {
   tenant: BackendTenant;
   revenue: number;
@@ -338,6 +351,28 @@ export class DashboardService {
       .pipe(map(mapTenant));
   }
 
+  updateOwnerSettings(
+    tenantId: string,
+    version: number,
+    bankName: string,
+    bankAccount: string,
+  ): Observable<Tenant> {
+    if (environment.useMockBackend) {
+      return of({
+        ...MOCK_TENANT,
+        version: version + 1,
+        settings: { ...MOCK_TENANT.settings, bankName, bankAccount },
+      });
+    }
+    return this.api
+      .patch<BackendTenant>(
+        `/owner/${tenantId}/settings`,
+        { version, bankName, bankAccount },
+        tenantId,
+      )
+      .pipe(map(mapTenant));
+  }
+
   ownerServices(tenantId: string): Observable<Service[]> {
     if (environment.useMockBackend) {
       return of(MOCK_SERVICES);
@@ -541,6 +576,15 @@ export class DashboardService {
       ]);
     }
     return this.api.get<AdminTenantRow[]>('/admin/tenants');
+  }
+
+  adminSettlements(): Observable<SettlementRow[]> {
+    if (environment.useMockBackend) return of([]);
+    return this.api.get<SettlementRow[]>('/admin/settlements');
+  }
+
+  downloadSettlementsCsv(): Observable<Blob> {
+    return this.api.download('/admin/settlements.csv');
   }
 
   private mockOverview(): OwnerOverview {

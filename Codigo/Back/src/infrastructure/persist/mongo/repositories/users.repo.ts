@@ -85,11 +85,11 @@ export class PlatformUserMongoRepository implements PlatformUserRepository {
 
   async findByKeycloakUserId(keycloakUserId: string): Promise<PlatformUser | null> {
     const doc = await this.collection.findOne({ keycloak_user_id: keycloakUserId }, { session: this.session });
-    if (!doc) return null;
+    if (!doc || doc.role !== 'admin' || doc.status === 'revoked') return null;
     return {
       keycloakUserId: String(doc.keycloak_user_id),
       role: 'admin',
-      status: (doc.status as PlatformUser['status']) ?? 'active',
+      status: 'active',
       syncedAt: new Date(doc.synced_at).toISOString(),
     };
   }
@@ -133,6 +133,11 @@ export class UserProfileMongoRepository implements UserProfileRepository {
 
   async upsert(profile: UserProfile): Promise<UserProfile> {
     const now = new Date();
+    const unset: Record<string, string> = {};
+    if (!profile.verificationCodeHash) unset.verification_code_hash = '';
+    if (!profile.codeExpiresAt) unset.code_expires_at = '';
+    if (!profile.codeSentAt) unset.code_sent_at = '';
+    if (!profile.verificationToken) unset.verification_token = '';
     await this.collection.updateOne(
       { keycloak_user_id: profile.keycloakUserId },
       {
@@ -151,6 +156,7 @@ export class UserProfileMongoRepository implements UserProfileRepository {
           ...(profile.verificationAttempts !== undefined ? { verification_attempts: profile.verificationAttempts } : {}),
           updated_at: now,
         },
+        ...(Object.keys(unset).length ? { $unset: unset } : {}),
         $setOnInsert: {
           keycloak_user_id: profile.keycloakUserId,
           created_at: now,

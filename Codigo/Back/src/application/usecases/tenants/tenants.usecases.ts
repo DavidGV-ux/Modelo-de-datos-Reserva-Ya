@@ -11,6 +11,7 @@ import {
 } from '../../../domain/ports/repositories';
 import { hexId, uuid } from '../../../shared/id';
 import { ForbiddenError } from '../../../shared/errors';
+import { decryptBankAccount, encryptBankAccount } from '../../../shared/crypto';
 
 export interface AdminIdentity {
   keycloakUserId: string;
@@ -189,7 +190,26 @@ export class TenantsUseCases {
 
   /** Datos de personalización del negocio (logo + color de marca). */
   async getBranding(tenantId: string): Promise<Tenant> {
-    return this.getTenantForBranding(tenantId);
+    return this.revealBankAccount(await this.getTenantForBranding(tenantId));
+  }
+
+  async getOwnerSettings(tenantId: string): Promise<{
+    tenantId: string;
+    version: number;
+    settings: Tenant['settings'];
+  }> {
+    const tenant = this.revealBankAccount(await this.getTenantForBranding(tenantId));
+    return { tenantId: tenant.tenantId, version: tenant.version, settings: tenant.settings };
+  }
+
+  private revealBankAccount(tenant: Tenant): Tenant {
+    const encrypted = tenant.settings.bankAccountEncrypted;
+    if (!encrypted) return tenant;
+    const { bankAccountEncrypted: _encrypted, ...settings } = tenant.settings;
+    return {
+      ...tenant,
+      settings: { ...settings, bankAccount: decryptBankAccount(encrypted) },
+    };
   }
 
   /**
@@ -212,6 +232,83 @@ export class TenantsUseCases {
     tenant.version = input.version;
     tenant.brandColor = input.brandColor?.toLowerCase();
     return this.repos.tenants.update(tenant, input.actor);
+  }
+
+  /**
+   * B-03 (RF-2.8): Actualiza la configuración operativa del negocio
+   * (horas de anticipación del recordatorio entre 1 y 72 h, canal preferido y
+   * número de WhatsApp Business asociado).
+   */
+  async updateSettings(input: {
+    tenantId: string;
+    actor: string;
+    version?: number;
+    reminderHours?: number;
+    preferredNotificationChannel?: Tenant['settings']['preferredNotificationChannel'];
+    whatsappPhoneNumberId?: string;
+    bankName?: string;
+    bankAccount?: string;
+  }): Promise<Tenant> {
+    if (input.version !== undefined && (!Number.isInteger(input.version) || input.version < 1)) {
+      throw new ValidationError('version must be a positive integer');
+    }
+    if (
+      input.reminderHours !== undefined &&
+      (!Number.isInteger(input.reminderHours) || input.reminderHours < 1 || input.reminderHours > 72)
+    ) {
+      throw new ValidationError('reminderHours must be an integer between 1 and 72', {
+        reminderHours: input.reminderHours,
+      });
+    }
+    if (
+      input.preferredNotificationChannel !== undefined &&
+      !['whatsapp', 'email', 'sms'].includes(input.preferredNotificationChannel)
+    ) {
+      throw new ValidationError('preferredNotificationChannel must be whatsapp, email or sms');
+    }
+    if (input.bankAccount !== undefined) {
+      const digits = input.bankAccount.replace(/\D/g, '');
+      if (digits.length < 4 || !/^\d[\d\s-]*$/.test(input.bankAccount)) {
+        throw new ValidationError('invalid bank account');
+      }
+      if (!input.bankName?.trim()) {
+        throw new ValidationError('bankName is required with bankAccount');
+      }
+    }
+
+    const tenant = await this.getTenantForBranding(input.tenantId);
+    const before = { ...tenant.settings };
+    tenant.version = input.version ?? tenant.version;
+    tenant.settings = {
+      ...tenant.settings,
+      ...(input.reminderHours !== undefined ? { reminderHours: input.reminderHours } : {}),
+      ...(input.preferredNotificationChannel !== undefined
+        ? { preferredNotificationChannel: input.preferredNotificationChannel }
+        : {}),
+      ...(input.whatsappPhoneNumberId !== undefined
+        ? { whatsappPhoneNumberId: input.whatsappPhoneNumberId }
+        : {}),
+      ...(input.bankName !== undefined ? { bankName: input.bankName.trim() } : {}),
+      ...(input.bankAccount !== undefined
+        ? {
+            bankAccountEncrypted: encryptBankAccount(input.bankAccount.trim()),
+            bankAccountLast4: input.bankAccount.replace(/\D/g, '').slice(-4),
+          }
+        : {}),
+    };
+
+    const updated = await this.repos.tenants.update(tenant, input.actor);
+    await this.repos.audit.record({
+      eventId: uuid(),
+      tenantId: tenant.tenantId,
+      collection: 'tenants',
+      documentId: tenant.id,
+      operation: 'update',
+      actor: input.actor,
+      before,
+      after: updated.settings,
+    });
+    return this.revealBankAccount(updated);
   }
 
   /**
@@ -268,9 +365,6 @@ export class TenantsUseCases {
     keycloakUserId: string;
     roles: Array<'owner' | 'professional' | 'client'>;
   }): Promise<void> {
-    const admin = await this.repos.platformUsers.findByKeycloakUserId(input.keycloakUserId);
-    if (admin && admin.role === 'admin' && admin.status === 'active') return;
-
     const memberships = await this.repos.tenantUsers.findByKeycloakAndTenant(
       input.tenantId,
       input.keycloakUserId,
@@ -301,7 +395,18 @@ export class TenantsUseCases {
   async myTenants(input: {
     keycloakUserId: string;
     role?: 'owner' | 'professional' | 'client';
-  }): Promise<Array<{ tenantId: string; slug: string; name: string; role: string; roles: string[] }>> {
+  }): Promise<
+    Array<{
+      tenantId: string;
+      slug: string;
+      name: string;
+      role: string;
+      roles: string[];
+      status: 'active' | 'archived' | 'deleted';
+      archivedAt?: string | null;
+      deletedAt?: string | null;
+    }>
+  > {
     const memberships = await this.repos.tenantUsers.findByIdentity(input.keycloakUserId);
     const scoped = input.role
       ? memberships.filter((m) => m.role === input.role)
@@ -317,9 +422,11 @@ export class TenantsUseCases {
       row.roles.add(m.role);
       byTenant.set(m.tenantId, row);
     }
-    const rows: Array<{ tenantId: string; slug: string; name: string; role: string; roles: string[] }> = [];
+    const allTenants = await this.repos.tenants.list(true);
+    const tenantsById = new Map(allTenants.map((t) => [t.tenantId, t]));
+    const rows: Awaited<ReturnType<TenantsUseCases['myTenants']>> = [];
     for (const [tenantId, row] of byTenant) {
-      const tenant = await this.repos.tenants.findById(tenantId);
+      const tenant = tenantsById.get(tenantId);
       const roles = [...row.roles].sort((a, b) => (ROLE_PRIORITY[a] ?? 99) - (ROLE_PRIORITY[b] ?? 99));
       rows.push({
         tenantId,
@@ -327,6 +434,9 @@ export class TenantsUseCases {
         name: tenant?.name ?? row.name,
         role: roles[0] ?? 'client',
         roles,
+        status: tenant?.status ?? (tenant?.deletedAt ? 'deleted' : 'active'),
+        archivedAt: tenant?.archivedAt,
+        deletedAt: tenant?.deletedAt,
       });
     }
     return rows.sort(

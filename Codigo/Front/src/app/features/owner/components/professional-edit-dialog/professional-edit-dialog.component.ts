@@ -5,10 +5,10 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
-import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Professional } from '../../../../shared/models/domain.model';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
+import { noDigitsValidator } from '../../../../shared/utils/text-validation';
 
 export interface ProfessionalEditDialogData {
   tenantId: string;
@@ -24,7 +24,6 @@ export interface ProfessionalEditDialogData {
     MatInputModule,
     MatButtonModule,
     MatProgressSpinnerModule,
-    MatSnackBarModule,
     TranslatePipe,
   ],
   template: `
@@ -34,6 +33,9 @@ export interface ProfessionalEditDialogData {
         <mat-form-field appearance="outline">
           <mat-label>{{ 'owner.invite_name_label' | translate }}</mat-label>
           <input matInput formControlName="name" />
+          @if (form.controls.name.hasError('noDigits')) {
+            <mat-error>{{ 'owner.name_no_digits' | translate }}</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline">
@@ -78,7 +80,7 @@ export class ProfessionalEditDialog {
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.minLength(2), noDigitsValidator],
     }),
     title: new FormControl('', {
       validators: [Validators.maxLength(80)],
@@ -87,7 +89,7 @@ export class ProfessionalEditDialog {
 
   protected readonly data = inject<ProfessionalEditDialogData>(MAT_DIALOG_DATA);
   private readonly dashboard = inject(DashboardService);
-  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
   private readonly dialogRef = inject(MatDialogRef<ProfessionalEditDialog>);
 
   constructor() {
@@ -107,18 +109,25 @@ export class ProfessionalEditDialog {
         title: v.title?.trim() || undefined,
       })
       .subscribe({
-        next: () => {
+        next: async () => {
           this.submitting.set(false);
           this.dialogRef.close(true);
-          this.snackbar.open('owner.edit_save_done', undefined, { duration: 3000 });
+          const { default: Swal } = await import('sweetalert2');
+          await Swal.fire({
+            icon: 'success',
+            title: this.translate.instant('owner.edit_save_done'),
+            confirmButtonText: this.translate.instant('common.close'),
+            customClass: { popup: 'ry-swal' },
+          });
         },
-        error: (err) => {
+        error: async () => {
           this.submitting.set(false);
-          const detail =
-            typeof err?.error?.message === 'string' ? err.error.message : 'owner.edit_save_error';
-          this.snackbar.open(detail, undefined, {
-            duration: 4000,
-            panelClass: 'snackbar-error',
+          const { default: Swal } = await import('sweetalert2');
+          await Swal.fire({
+            icon: 'error',
+            title: this.translate.instant('owner.edit_save_error'),
+            confirmButtonText: this.translate.instant('common.close'),
+            customClass: { popup: 'ry-swal' },
           });
         },
       });

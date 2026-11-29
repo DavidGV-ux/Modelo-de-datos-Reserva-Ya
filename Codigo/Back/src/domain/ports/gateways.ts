@@ -74,11 +74,17 @@ export interface PaymentGatewayProvider {
 export interface NotificationGateway {
   readonly channel: 'whatsapp' | 'email' | 'sms';
   send(input: {
+    notificationId?: string;
     tenantId: string;
     appointmentId: string;
     to: string;
     type: 'confirmation' | 'reminder' | 'cancellation';
     message: string;
+    subject?: string;
+    html?: string;
+    templateName?: string;
+    templateLanguage?: string;
+    templateParams?: string[];
   }): Promise<{ providerMessageId?: string }>;
 }
 
@@ -105,7 +111,9 @@ export interface IdentityGateway {
     enabled?: boolean;
   }): Promise<{ sub: string }>;
   setEnabled(sub: string, enabled: boolean): Promise<void>;
+  updateUser(sub: string, input: { email?: string; firstName?: string; lastName?: string }): Promise<void>;
   deleteUser(sub: string): Promise<void>;
   findByEmail(email: string): Promise<IdentityUser | null>;
   findBySub(sub: string): Promise<IdentityUser | null>;
+  sendVerifyEmail(sub: string, redirectUri: string): Promise<void>;
 }

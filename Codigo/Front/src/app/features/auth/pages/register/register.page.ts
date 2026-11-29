@@ -40,6 +40,7 @@ import {
   loadRegisterResume,
   saveRegisterResume,
 } from '../../../../shared/utils/register-resume';
+import { noDigitsValidator } from '../../../../shared/utils/text-validation';
 
 interface RegisterPayload {
   firstName: string;
@@ -95,13 +96,6 @@ function passwordComplexity(control: AbstractControl): ValidationErrors | null {
   if (!value) return null;
   const ok = /[a-z]/.test(value) && /[A-Z]/.test(value) && /\d/.test(value) && /[^A-Za-z0-9]/.test(value);
   return ok ? null : { complexity: true };
-}
-
-/** Los nombres no admiten dígitos. */
-function noDigits(control: AbstractControl): ValidationErrors | null {
-  const value = typeof control.value === 'string' ? control.value : '';
-  if (!value) return null;
-  return /\d/.test(value) ? { noDigits: true } : null;
 }
 
 /** Los nombres no admiten HTML (evita XSS almacenado en salidas fuera de Angular). */
@@ -232,11 +226,11 @@ export class RegisterPage {
   protected readonly form = new FormGroup({
     firstName: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, trimmedLength(2, 60), Validators.maxLength(60), noDigits, noHtml],
+      validators: [Validators.required, trimmedLength(2, 60), Validators.maxLength(60), noDigitsValidator, noHtml],
     }),
     lastName: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, trimmedLength(2, 60), Validators.maxLength(60), noDigits, noHtml],
+      validators: [Validators.required, trimmedLength(2, 60), Validators.maxLength(60), noDigitsValidator, noHtml],
     }),
     phoneCountry: new FormControl('CO', { nonNullable: true }),
     phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(7), Validators.pattern(/^[0-9]+$/)] }),

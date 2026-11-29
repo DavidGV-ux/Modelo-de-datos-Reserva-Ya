@@ -3,6 +3,7 @@ import express from 'express';
 import request from 'supertest';
 import { createHash } from 'node:crypto';
 import { authRouter } from '../../src/entrypoints/http/routes/auth.routes';
+import { whatsappRouter } from '../../src/entrypoints/http/routes/whatsapp.routes';
 import { errorHandler, notFoundHandler } from '../../src/entrypoints/http/middleware/errors';
 import { AppServices } from '../../src/application/container';
 import { ProfileUseCases } from '../../src/application/usecases/profile/profile.usecases';
@@ -24,14 +25,24 @@ function mountAuth(profile: Record<string, unknown>, identity: Record<string, un
   return { app, services };
 }
 
+function mountWhatsapp(profile: Record<string, unknown>) {
+  const services = { profile } as unknown as AppServices;
+  const app = express();
+  app.use(express.json());
+  app.use('/whatsapp', whatsappRouter(services, {} as any));
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+  return { app, services };
+}
+
 const registerBody = {
   firstName: 'Ana',
   lastName: 'Perez',
   email: 'ana@test.com',
   phone: '+573001112233',
   city: 'Tunja',
-  password: 'secreta123',
-  confirmPassword: 'secreta123',
+  password: 'Secreta123!',
+  confirmPassword: 'Secreta123!',
   habeasDataConsent: true,
 };
 
@@ -112,7 +123,12 @@ describe('RY-REG-CODE-SELFVERIFY — el código nunca se expone al navegador', (
   it('RY-REG-CODE-SELFVERIFY · /register no devuelve code', async () => {
     const profile = {
       findByPhone: vi.fn().mockResolvedValue(null),
-      requestCode: vi.fn().mockResolvedValue({ id: 'p1', code: '123456', retryAfterSeconds: 0 }),
+      requestCode: vi.fn().mockResolvedValue({
+        id: 'p1',
+        code: '123456',
+        verificationToken: 'RY-ab12cd34ef56',
+        retryAfterSeconds: 0,
+      }),
       completeRegistration: vi.fn(),
     };
     const identity = { findByEmail: vi.fn().mockResolvedValue(null) };
@@ -122,19 +138,26 @@ describe('RY-REG-CODE-SELFVERIFY — el código nunca se expone al navegador', (
 
     expect(res.status).toBe(201);
     expect(res.body).toEqual(expect.objectContaining({ ok: true, id: 'p1' }));
+    expect(res.body.verificationToken).toBe('RY-ab12cd34ef56');
     expect(res.body).not.toHaveProperty('code');
     expect(JSON.stringify(res.body)).not.toContain('123456');
   });
 
   it('RY-REG-CODE-SELFVERIFY · /resend-code no devuelve code', async () => {
     const profile = {
-      resendCode: vi.fn().mockResolvedValue({ id: 'p1', code: '654321', retryAfterSeconds: 0 }),
+      resendCode: vi.fn().mockResolvedValue({
+        id: 'p1',
+        code: '654321',
+        verificationToken: 'RY-65ab12cd34ef',
+        retryAfterSeconds: 0,
+      }),
     };
     const { app } = mountAuth(profile, {});
 
     const res = await request(app).post('/auth/resend-code').send({ id: 'p1' });
 
     expect(res.status).toBe(200);
+    expect(res.body.verificationToken).toBe('RY-65ab12cd34ef');
     expect(res.body).not.toHaveProperty('code');
     expect(JSON.stringify(res.body)).not.toContain('654321');
   });
@@ -195,6 +218,36 @@ describe('RY-REG-CODE-SELFVERIFY — el código nunca se expone al navegador', (
       vi.unstubAllGlobals();
       if (oldEndpoint === undefined) delete process.env.WHATSAPP_EVENTS_ENDPOINT;
       else process.env.WHATSAPP_EVENTS_ENDPOINT = oldEndpoint;
+    }
+  });
+
+  it('RY-REG-CODE-SELFVERIFY · /public/whatsapp/verify-code acepta el token del deep link', async () => {
+    const oldSecret = process.env.WHATSAPP_BOT_SECRET;
+    process.env.WHATSAPP_BOT_SECRET = 'bot-secret';
+    const profile = {
+      verifyVerificationTokenByPhone: vi
+        .fn()
+        .mockResolvedValue({ id: 'p1', verified: true }),
+      completeRegistration: vi.fn().mockResolvedValue({ keycloakUserId: 'kc-1' }),
+      getPendingById: vi.fn().mockResolvedValue(null),
+    };
+    const { app } = mountWhatsapp(profile);
+
+    try {
+      const res = await request(app)
+        .post('/whatsapp/verify-code')
+        .set('x-whatsapp-secret', 'bot-secret')
+        .send({ phone: '+573001112233', verificationToken: 'RY-ab12cd34ef56' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ ok: true, keycloakUserId: 'kc-1' });
+      expect(profile.verifyVerificationTokenByPhone).toHaveBeenCalledWith({
+        phone: '+573001112233',
+        token: 'RY-ab12cd34ef56',
+      });
+    } finally {
+      if (oldSecret === undefined) delete process.env.WHATSAPP_BOT_SECRET;
+      else process.env.WHATSAPP_BOT_SECRET = oldSecret;
     }
   });
 });
@@ -335,6 +388,33 @@ describe('RY-PENDING-PLAINTEXT-PASSWORD — secreto cifrado en reposo', () => {
     expect(set.code_hash).toBeTruthy();
   });
 
+  it('un cambio de teléfono verificado actualiza el perfil sin crear otra cuenta', async () => {
+    const oldSecret = process.env.WHATSAPP_BOT_SECRET;
+    process.env.WHATSAPP_BOT_SECRET = 'bot-secret';
+    const profile = {
+      verifyVerificationTokenByPhone: vi.fn().mockResolvedValue({ id: 'p2', verified: true }),
+      getPendingById: vi.fn().mockResolvedValue({ id: 'p2', keycloakUserId: 'kc-existing' }),
+      completePhoneChange: vi.fn().mockResolvedValue({ keycloakUserId: 'kc-existing' }),
+      completeRegistration: vi.fn(),
+    };
+    const { app } = mountWhatsapp(profile);
+
+    try {
+      const res = await request(app)
+        .post('/whatsapp/verify-code')
+        .set('x-whatsapp-secret', 'bot-secret')
+        .send({ phone: '+573001112233', verificationToken: 'RY-ab12cd34ef56' });
+
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ ok: true, keycloakUserId: 'kc-existing' });
+      expect(profile.completePhoneChange).toHaveBeenCalledWith('p2', 'kc-existing');
+      expect(profile.completeRegistration).not.toHaveBeenCalled();
+    } finally {
+      if (oldSecret === undefined) delete process.env.WHATSAPP_BOT_SECRET;
+      else process.env.WHATSAPP_BOT_SECRET = oldSecret;
+    }
+  });
+
   it('RY-PENDING-PLAINTEXT-PASSWORD · completeRegistration descifra y entrega la contraseña correcta a Keycloak', async () => {
     const pendings = makePendingRepo();
     const usecases = new ProfileUseCases({
@@ -418,6 +498,73 @@ describe('RY-EMAIL-VERIFIED-NO-PROOF — emailVerified nunca se deriva de la con
     expect(bodies[0].credentials[0].temporary).toBe(false);
   });
 
+  it('registro verificado por WhatsApp: requiredActions explícito vacío no encola VERIFY_EMAIL', async () => {
+    await gateway().createUser({
+      username: 'ry-wa-1',
+      email: 'ana@test.com',
+      temporaryPassword: 'secreta123',
+      persistentPassword: true,
+      requiredActions: [],
+      enabled: true,
+    });
+
+    expect(bodies).toHaveLength(1);
+    expect(bodies[0].emailVerified).toBe(false);
+    expect(bodies[0].requiredActions).not.toContain('VERIFY_EMAIL');
+    expect(bodies[0].credentials[0].temporary).toBe(false);
+  });
+
+  it('updateUser conserva username, enabled y requiredActions al cambiar correo o nombre', async () => {
+    const updated: any[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+        const u = String(url);
+        if (u.includes('/protocol/openid-connect/token')) {
+          return new Response(JSON.stringify({ access_token: 'tok', expires_in: 300 }), {
+            status: 200,
+            headers: { 'content-type': 'application/json' },
+          });
+        }
+        if (u.endsWith('/users/sub-1')) {
+          if (init?.method === 'GET') {
+            return new Response(
+              JSON.stringify({
+                id: 'sub-1',
+                username: 'ry-1',
+                enabled: true,
+                email: 'old@test.com',
+                firstName: 'Ana',
+                requiredActions: [],
+              }),
+              { status: 200, headers: { 'content-type': 'application/json' } },
+            );
+          }
+          if (init?.method === 'PUT') {
+            updated.push(JSON.parse(String(init.body)));
+            return new Response('', { status: 200 });
+          }
+        }
+        return new Response('', { status: 404 });
+      }),
+    );
+
+    await gateway().updateUser('sub-1', {
+      email: 'new@test.com',
+      firstName: 'Ana',
+      lastName: 'Perez',
+    });
+
+    expect(updated).toHaveLength(1);
+    expect(updated[0]).toMatchObject({
+      username: 'ry-1',
+      enabled: true,
+      requiredActions: [],
+      email: 'new@test.com',
+      lastName: 'Perez',
+    });
+  });
+
   it('RY-PENDING-PLAINTEXT-PASSWORD · en producción exige REGISTRATION_ENCRYPTION_KEY (fail-closed)', async () => {
     const { encryptSecret } = await import('../../src/shared/crypto');
     const prevEnv = process.env.NODE_ENV;
@@ -447,5 +594,161 @@ describe('RY-EMAIL-VERIFIED-NO-PROOF — emailVerified nunca se deriva de la con
     expect(bodies[0].emailVerified).toBe(false);
     expect(bodies[0].requiredActions).not.toContain('VERIFY_EMAIL');
     expect(bodies[0].requiredActions).toContain('UPDATE_PROFILE');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RY-VERIFY-RETRY
+// ---------------------------------------------------------------------------
+
+describe('RY-VERIFY-RETRY — reintentar la verificación no rompe el registro', () => {
+  it('RY-VERIFY-RETRY · Keycloak reutiliza el usuario si el correo ya existe', async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchStub = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('/protocol/openid-connect/token')) {
+        return new Response(JSON.stringify({ access_token: 'tok', expires_in: 300 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (u.endsWith('/users') && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({ error: 'userExistsMsg', errorMessage: 'User exists with same email' }),
+          { status: 400, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      if (u.includes('/users?email=') && (init?.method ?? 'GET') === 'GET') {
+        return new Response(JSON.stringify([{ id: 'kc-existente', email: 'ana@test.com' }]), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      return new Response('', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchStub);
+
+    try {
+      const gateway = new KeycloakAdminGateway({
+        baseUrl: 'http://keycloak.local',
+        realm: 'x',
+        clientId: 'admin-cli',
+        clientSecret: 'secret',
+      });
+      const created = await gateway.createUser({
+        username: 'ry-1',
+        email: 'ana@test.com',
+        temporaryPassword: 'secreta123',
+        persistentPassword: true,
+        enabled: true,
+      });
+
+      expect(created).toEqual({ sub: 'kc-existente' });
+    } finally {
+      vi.unstubAllGlobals();
+      globalThis.fetch = originalFetch;
+    }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// RY-PASSWORD-POLICY
+// ---------------------------------------------------------------------------
+
+describe('RY-PASSWORD-POLICY — la contraseña cumple la política real del realm', () => {
+  it('RY-PASSWORD-POLICY · /register rechaza contraseña sin carácter especial antes de guardar el pending', async () => {
+    const profile = {
+      requestCode: vi.fn(),
+      findByPhone: vi.fn().mockResolvedValue(null),
+    };
+    const identity = { findByEmail: vi.fn().mockResolvedValue(null) };
+    const { app } = mountAuth(profile, identity);
+
+    const res = await request(app)
+      .post('/auth/register')
+      .send({ ...registerBody, password: 'Secreta123', confirmPassword: 'Secreta123' });
+
+    expect(res.status).toBe(422);
+    expect(JSON.stringify(res.body)).toContain('password');
+    expect(profile.requestCode).not.toHaveBeenCalled();
+  });
+
+  it('RY-PASSWORD-POLICY · /register rechaza contraseña sin mayúscula', async () => {
+    const profile = { requestCode: vi.fn(), findByPhone: vi.fn().mockResolvedValue(null) };
+    const { app } = mountAuth(profile, { findByEmail: vi.fn().mockResolvedValue(null) });
+
+    const res = await request(app)
+      .post('/auth/register')
+      .send({ ...registerBody, password: 'secreta1!', confirmPassword: 'secreta1!' });
+
+    expect(res.status).toBe(422);
+    expect(profile.requestCode).not.toHaveBeenCalled();
+  });
+
+  it('RY-PASSWORD-POLICY · /register acepta contraseña con letras, dígito y especial', async () => {
+    const profile = {
+      requestCode: vi.fn().mockResolvedValue({
+        id: 'p1',
+        code: '123456',
+        verificationToken: 'RY-ab12cd34ef56',
+        retryAfterSeconds: 0,
+      }),
+      findByPhone: vi.fn().mockResolvedValue(null),
+    };
+    const { app } = mountAuth(profile, { findByEmail: vi.fn().mockResolvedValue(null) });
+
+    const res = await request(app)
+      .post('/auth/register')
+      .send({ ...registerBody, password: 'Secreta123!', confirmPassword: 'Secreta123!' });
+
+    expect(res.status).toBe(201);
+    expect(profile.requestCode).toHaveBeenCalledWith(
+      expect.objectContaining({ password: 'Secreta123!' }),
+    );
+  });
+
+  it('RY-PASSWORD-POLICY · un 400 de Keycloak por contraseña NO se trata como email duplicado', async () => {
+    const originalFetch = globalThis.fetch;
+    const fetchStub = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+      const u = String(url);
+      if (u.includes('/protocol/openid-connect/token')) {
+        return new Response(JSON.stringify({ access_token: 'tok', expires_in: 300 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (u.endsWith('/users') && init?.method === 'POST') {
+        return new Response(
+          JSON.stringify({ error: 'invalidPasswordMsg', errorMessage: 'Invalid password' }),
+          { status: 400, headers: { 'content-type': 'application/json' } },
+        );
+      }
+      return new Response('', { status: 404 });
+    });
+    vi.stubGlobal('fetch', fetchStub);
+
+    try {
+      const gateway = new KeycloakAdminGateway({
+        baseUrl: 'http://keycloak.local',
+        realm: 'x',
+        clientId: 'admin-cli',
+        clientSecret: 'secret',
+      });
+      await expect(
+        gateway.createUser({
+          username: 'ry-1',
+          email: 'ana@test.com',
+          temporaryPassword: 'secreta123',
+          persistentPassword: true,
+          enabled: true,
+        }),
+      ).rejects.toThrow(/Invalid password/i);
+      expect(fetchStub.mock.calls.some((call) => String(call[0]).includes('/users?email='))).toBe(
+        false,
+      );
+    } finally {
+      vi.unstubAllGlobals();
+      globalThis.fetch = originalFetch;
+    }
   });
 });

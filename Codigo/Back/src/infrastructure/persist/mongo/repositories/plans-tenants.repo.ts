@@ -1,6 +1,6 @@
 import { ClientSession, Db } from 'mongodb';
 import { ConflictError, NotFoundError } from '../../../../shared/errors';
-import { Plan, Tenant } from '../../../../domain/entities';
+import { Plan, Tenant, TenantLifecycleRequest } from '../../../../domain/entities';
 import { PlanRepository, TenantRepository } from '../../../../domain/ports/repositories';
 import { auditCreate, assertUpdated, coll, occUpdate } from './base';
 import { bsonId, bsonInt, bsonMoney } from '../bson';
@@ -98,34 +98,41 @@ export class TenantMongoRepository implements TenantRepository {
     return doc ? tenantToDomain(doc as unknown as TenantDoc) : null;
   }
 
-  async list(): Promise<Tenant[]> {
+  async list(includeDeleted = false): Promise<Tenant[]> {
     const docs = await this.collection
-      .find({ deleted_at: null }, { session: this.session })
+      .find(includeDeleted ? {} : { deleted_at: null }, { session: this.session })
       .sort({ name: 1 })
       .toArray();
     return docs.map((d) => tenantToDomain(d as unknown as TenantDoc));
   }
 
+  private serializeSettings(settings: Tenant['settings']): Record<string, unknown> {
+    return {
+      default_language: settings.defaultLanguage,
+      active_languages: settings.activeLanguages,
+      slot_granularity_minutes: bsonInt(settings.slotGranularityMinutes),
+      cancellation_tolerance_hours: bsonInt(settings.cancellationToleranceHours),
+      payment_timeout_minutes: bsonInt(settings.paymentTimeoutMinutes),
+      advance_payment_percentage: bsonInt(settings.advancePaymentPercentage),
+      preferred_notification_channel: settings.preferredNotificationChannel,
+      reminder_hours: bsonInt(settings.reminderHours),
+      ...(settings.whatsappPhoneNumberId
+        ? { whatsapp_phone_number_id: settings.whatsappPhoneNumberId }
+        : {}),
+      ...(settings.bookingMode ? { booking_mode: settings.bookingMode } : {}),
+      ...(settings.capacityPerSlot
+        ? { capacity_per_slot: bsonInt(settings.capacityPerSlot) }
+        : {}),
+      ...(settings.bankAccountEncrypted ? { bank_account_encrypted: settings.bankAccountEncrypted } : {}),
+      ...(settings.bankAccountLast4 ? { bank_account_last4: settings.bankAccountLast4 } : {}),
+      ...(settings.bankName ? { bank_name: settings.bankName } : {}),
+    };
+  }
+
   async create(tenant: Tenant, actor: string): Promise<Tenant> {
     const plan = await this.collection.db.collection('plans').findOne({ code: tenant.planId }, { session: this.session });
     if (!plan) throw new NotFoundError('Plan', tenant.planId);
-    const settings = {
-      default_language: tenant.settings.defaultLanguage,
-      active_languages: tenant.settings.activeLanguages,
-      slot_granularity_minutes: bsonInt(tenant.settings.slotGranularityMinutes),
-      cancellation_tolerance_hours: bsonInt(tenant.settings.cancellationToleranceHours),
-      payment_timeout_minutes: bsonInt(tenant.settings.paymentTimeoutMinutes),
-      advance_payment_percentage: bsonInt(tenant.settings.advancePaymentPercentage),
-      preferred_notification_channel: tenant.settings.preferredNotificationChannel,
-      reminder_hours: bsonInt(tenant.settings.reminderHours),
-      ...(tenant.settings.whatsappPhoneNumberId
-        ? { whatsapp_phone_number_id: tenant.settings.whatsappPhoneNumberId }
-        : {}),
-      ...(tenant.settings.bookingMode ? { booking_mode: tenant.settings.bookingMode } : {}),
-      ...(tenant.settings.capacityPerSlot
-        ? { capacity_per_slot: bsonInt(tenant.settings.capacityPerSlot) }
-        : {}),
-    };
+    const settings = this.serializeSettings(tenant.settings);
     const doc = auditCreate(
       {
         tenant_id: tenant.tenantId,
@@ -145,8 +152,13 @@ export class TenantMongoRepository implements TenantRepository {
         brand_color: tenant.brandColor ?? null,
         address: tenant.address,
         phone: tenant.phone,
+        legal_accepted_at: tenant.legalAcceptance?.acceptedAt ?? null,
+        legal_version: tenant.legalAcceptance?.version ?? null,
         settings,
         booking_status: tenant.bookingStatus,
+        status: tenant.status ?? 'active',
+        archived_at: null,
+        lifecycle_request: null,
         deleted_at: null,
       },
       actor,
@@ -179,6 +191,7 @@ export class TenantMongoRepository implements TenantRepository {
         logo_url: tenant.logoUrl ?? null,
         cover_url: tenant.coverUrl ?? null,
         brand_color: tenant.brandColor ?? null,
+        settings: this.serializeSettings(tenant.settings),
         booking_status: tenant.bookingStatus,
       },
       actor,
@@ -196,9 +209,59 @@ export class TenantMongoRepository implements TenantRepository {
       this.collection,
       { _id: bsonId(tenant.id) },
       tenant.version,
-      { deleted_at: new Date() },
+      { deleted_at: new Date(), status: 'deleted' },
       actor,
       this.session,
     );
+  }
+
+  async setLifecycleRequest(
+    tenantId: string,
+    request: TenantLifecycleRequest | null,
+    actor: string,
+  ): Promise<void> {
+    const tenant = await this.findById(tenantId);
+    if (!tenant) throw new NotFoundError('Tenant', tenantId);
+    await occUpdate(
+      this.collection,
+      { _id: bsonId(tenant.id) },
+      tenant.version,
+      {
+        lifecycle_request: request
+          ? {
+              action: request.action,
+              token_hash: request.tokenHash,
+              expires_at: request.expiresAt,
+            }
+          : null,
+      },
+      actor,
+      this.session,
+    );
+  }
+
+  async applyLifecycle(
+    tenantId: string,
+    status: 'archived' | 'deleted',
+    actor: string,
+  ): Promise<Tenant> {
+    const tenant = await this.findById(tenantId);
+    if (!tenant) throw new NotFoundError('Tenant', tenantId);
+    const now = new Date();
+    const updated = await occUpdate(
+      this.collection,
+      { _id: bsonId(tenant.id) },
+      tenant.version,
+      {
+        status,
+        archived_at: status === 'archived' ? now : null,
+        deleted_at: status === 'deleted' ? now : null,
+        booking_status: 'suspended',
+        lifecycle_request: null,
+      },
+      actor,
+      this.session,
+    );
+    return tenantToDomain((updated ?? tenant) as unknown as TenantDoc);
   }
 }

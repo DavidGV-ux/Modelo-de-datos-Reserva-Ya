@@ -10,7 +10,7 @@ import { MatListModule } from '@angular/material/list';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth/auth.service';
-import { BUSINESS_ROLES, bestBusinessRole, type BusinessRole } from '../../core/auth/roles';
+import { BUSINESS_ROLES, USER_ROLES, bestBusinessRole, type BusinessRole } from '../../core/auth/roles';
 import { LocaleSwitcher } from '../../shared/components/locale-switcher/locale-switcher.component';
 import { DashboardService } from '../../features/dashboard/services/dashboard.service';
 import { TenantMembership } from '../../core/http/api-mappers';
@@ -46,6 +46,19 @@ interface MenuLink {
           <span class="shell__name">ReservaYa</span>
         </a>
         <mat-nav-list class="shell__menu">
+          <div class="shell__group">{{ 'dashboard.switch_panel' | translate }}</div>
+          @for (link of availablePanels(); track link.route) {
+            <a
+              mat-list-item
+              [routerLink]="link.route"
+              routerLinkActive="shell__active"
+              [routerLinkActiveOptions]="{ exact: true }"
+            >
+              <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+              <span matListItemTitle>{{ link.label | translate }}</span>
+            </a>
+          }
+          <div class="shell__group">{{ 'dashboard.sections' | translate }}</div>
           @for (link of visibleLinks(); track link.route) {
             <a
               mat-list-item
@@ -185,6 +198,15 @@ interface MenuLink {
       padding-top: 8px;
     }
 
+    .shell__group {
+      padding: 12px 16px 4px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
     .shell__active {
       background: var(--mat-sys-secondary-container);
     }
@@ -301,7 +323,33 @@ export class DashboardLayout implements OnInit {
 
   protected readonly allBusinesses = signal<TenantMembership[]>([]);
   protected readonly activeBusiness = signal<TenantMembership | null>(null);
+  private readonly memberships = signal<TenantMembership[]>([]);
   protected readonly panel = signal<PanelId>('home');
+
+  protected readonly availablePanels = computed<MenuLink[]>(() => {
+    const roles = this.auth.session().roles;
+    const memberships = this.memberships().filter((b) => (b.status ?? 'active') === 'active');
+    const panels: MenuLink[] = [];
+    if (this.panel() !== 'admin' && roles.includes(USER_ROLES.ADMIN)) {
+      panels.push({ label: 'dashboard.panel_admin', route: '/app/admin', icon: 'admin_panel_settings' });
+    }
+    if (
+      this.panel() !== 'owner' &&
+      (roles.includes(USER_ROLES.OWNER) || memberships.some((b) => b.roles?.includes('owner')))
+    ) {
+      panels.push({ label: 'dashboard.panel_owner', route: '/app/owner', icon: 'storefront' });
+    }
+    if (
+      this.panel() !== 'professional' &&
+      (roles.includes(USER_ROLES.PROFESSIONAL) || memberships.some((b) => b.roles?.includes('professional')))
+    ) {
+      panels.push({ label: 'dashboard.panel_professional', route: '/app/professional', icon: 'schedule' });
+    }
+    if (this.panel() !== 'client') {
+      panels.push({ label: 'dashboard.panel_client', route: '/app/client', icon: 'event_note' });
+    }
+    return panels;
+  });
 
   protected readonly visibleLinks = computed<MenuLink[]>(() => [
     ...MENU[this.panel()],
@@ -340,20 +388,21 @@ export class DashboardLayout implements OnInit {
    * trabaja; cliente/admin → sin desplegable (el panel de cliente es global).
    */
   private loadPanelTenants(): void {
-    const panel = this.panel();
-    if (panel === 'owner') {
-      this.dashboard.myTenants('owner').subscribe((list) => this.applyTenants(list));
-    } else if (panel === 'professional') {
-      this.dashboard.myTenants('professional').subscribe((list) => this.applyTenants(list));
-    } else {
-      this.applyTenants([]);
-    }
+    this.dashboard.myTenants().subscribe((list) => this.applyTenants(list));
   }
 
   private applyTenants(list: TenantMembership[]): void {
-    this.allBusinesses.set(list);
+    this.memberships.set(list);
+    const panel = this.panel();
+    const forPanel =
+      panel === 'owner'
+        ? list.filter((b) => b.roles.includes('owner'))
+        : panel === 'professional'
+          ? list.filter((b) => b.roles.includes('professional'))
+          : [];
+    this.allBusinesses.set(forPanel);
     const stored = this.dashboard.storedActiveTenant();
-    const active = list.filter((b) => (b.status ?? 'active') === 'active');
+    const active = forPanel.filter((b) => (b.status ?? 'active') === 'active');
     this.activeBusiness.set(
       active.find((b) => b.tenantId === stored) ?? active[0] ?? null,
     );
