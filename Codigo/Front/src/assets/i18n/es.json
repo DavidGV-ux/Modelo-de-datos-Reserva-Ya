@@ -35,7 +35,8 @@
   "footer": {
     "about": "Plataforma de reservas con pago integrado para negocios de servicios por turno.",
     "rights": "Todos los derechos reservados.",
-    "privacy_full": "Política de Privacidad y Tratamiento de Datos Personales (Habeas Data)"
+    "privacy_full": "Política de Privacidad y Tratamiento de Datos Personales (Habeas Data)",
+    "terms_full": "Términos y Condiciones del Servicio"
   },
   "privacy": {
     "back": "Volver al sitio principal"
@@ -497,10 +498,20 @@
     "biz_tagline": "Frase corta",
     "biz_description": "Descripción",
     "biz_country": "País",
+    "biz_country_hint": "Elige primero el país para ver sus ciudades.",
     "biz_city": "Ciudad",
+    "biz_city_empty": "Selecciona un país para ver las ciudades disponibles.",
     "biz_currency": "Moneda",
     "biz_phone": "Teléfono",
+    "biz_phone_invalid": "Usa solo números, espacios, +, paréntesis o guiones.",
     "biz_address": "Dirección",
+    "biz_inappropriate": "No se permiten palabras groseras ni referencias sexuales en los datos públicos del negocio.",
+    "accept_privacy": "Acepto la Política de Tratamiento de Datos Personales (Habeas Data).",
+    "privacy_link": "Ver política de privacidad",
+    "accept_terms": "Acepto los Términos y Condiciones del Servicio.",
+    "terms_link": "Ver términos y condiciones",
+    "accept_required": "Debes aceptar ambas políticas para crear el negocio.",
+    "auth_expired": "Tu sesión venció. Inicia sesión de nuevo para crear el negocio.",
     "plan_basico_note": "Plan Básico incluido: comisión por reserva sin pago mensual. Activa Pro más adelante para funciones avanzadas.",
     "create": "Crear mi negocio",
     "logo_upload_failed": "El negocio se creó pero no se pudo guardar el logo. Puedes subirlo desde Personalización."
