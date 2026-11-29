@@ -211,6 +211,9 @@
     "menu_my_payments": "Mis pagos",
     "menu_history": "Historial",
     "menu_tenants": "Negocios",
+    "menu_create_business": "Crear negocio",
+    "menu_tips": "Tips y recomendaciones",
+    "menu_profile": "Mi perfil",
     "role_owner": "Dueño",
     "role_professional": "Profesional",
     "role_client": "Cliente",
@@ -505,6 +508,23 @@
     "create": "Crear mi negocio",
     "logo_upload_failed": "El negocio se creó pero no se pudo guardar el logo. Puedes subirlo desde Personalización."
   },
+  "tips": {
+    "title": "Tips para hacer crecer tu negocio",
+    "subtitle": "Ideas prácticas para aprovechar ReservaYa y vender más sin complicarte.",
+    "create_business": "Crear mi negocio",
+    "website_title": "Tu sitio web, sin mantener otro sistema",
+    "website_text": "La mayoría de los negocios necesita un sitio web. Con ReservaYa publicas tu catálogo, tus precios y tus citas en una página propia, sin pagar ni administrar una página aparte.",
+    "whatsapp_title": "Agenda también por WhatsApp",
+    "whatsapp_text": "Tus clientes escriben por WhatsApp y el asistente reserva por ti. Atiendes menos mensajes repetidos y no pierdes citas fuera del horario de atención.",
+    "booking_title": "Reservas disponibles 24/7",
+    "booking_text": "Deja que tus clientes elijan servicio, profesional y horario desde tu enlace público. Tú solo gestionas la agenda que ya conoces.",
+    "reminders_title": "Menos ausencias con recordatorios",
+    "reminders_text": "Configura recordatorios automáticos para que tus clientes lleguen a tiempo y tu agenda quede libre para quien sí quiere asistir.",
+    "team_title": "Invita a tu equipo",
+    "team_text": "Invita a tus profesionales y reparte la agenda. Cada uno ve solo lo suyo y tú conservas el control del negocio.",
+    "payments_title": "Cobra con menos fricción",
+    "payments_text": "Centraliza el cobro de tus citas y lleva el control de pagos desde el mismo panel donde gestionas tu agenda."
+  },
   "profile": {
     "complete_title": "Completa tu perfil",
     "note": "Registraste tu cuenta en ReservaYa. Para agendar también por WhatsApp con nuestro asistente de IA, escribe tu número: te enviaremos en seguida una invitación por ese canal. Tu ciudad es opcional.",
@@ -521,7 +541,23 @@
     "city_count_hint": "{{count}} ciudades disponibles",
     "submit": "Guardar y recibir invitación",
     "done": "¡Listo! Te enviamos la invitación por WhatsApp. 📲",
-    "error": "No pudimos guardar tu perfil. Inténtalo de nuevo."
+    "error": "No pudimos guardar tu perfil. Inténtalo de nuevo.",
+    "edit_title": "Mi perfil",
+    "edit_note": "Actualiza tus datos. Si cambias el número de WhatsApp, lo verificamos antes de aplicarlo.",
+    "name_label": "Nombre",
+    "email_label": "Correo electrónico",
+    "email_invalid": "Ingresa un correo válido.",
+    "phone_hint": "Número de WhatsApp con indicativo de país.",
+    "phone_change_note": "Si cambias el número, te enviaremos un código por WhatsApp para verificarlo.",
+    "save": "Guardar cambios",
+    "saved": "Datos actualizados correctamente.",
+    "verify_title": "Verifica tu nuevo número",
+    "verify_note": "Envía este mensaje desde tu nuevo número de WhatsApp. El código llega solo al chat, nunca a la página.",
+    "verify_send": "Enviar por WhatsApp",
+    "resend": "Reenviar código",
+    "resend_done": "Código reenviado por WhatsApp.",
+    "phone_verified": "Número verificado y actualizado.",
+    "code_expired": "El código venció. Solicita uno nuevo."
   },
   "auth": {
     "register": {

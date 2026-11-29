@@ -211,6 +211,9 @@
     "menu_my_payments": "My payments",
     "menu_history": "History",
     "menu_tenants": "Businesses",
+    "menu_create_business": "Create business",
+    "menu_tips": "Tips and recommendations",
+    "menu_profile": "My profile",
     "role_owner": "Owner",
     "role_professional": "Professional",
     "role_client": "Client",
@@ -505,6 +508,23 @@
     "create": "Create my business",
     "logo_upload_failed": "Business created, but the logo could not be saved. You can upload it from Personalization."
   },
+  "tips": {
+    "title": "Tips to grow your business",
+    "subtitle": "Practical ideas to get the most out of ReservaYa and sell more without extra work.",
+    "create_business": "Create my business",
+    "website_title": "Your website, without another system",
+    "website_text": "Most businesses need a website. With ReservaYa you publish your catalog, prices and bookings on your own page, without paying for or maintaining a separate site.",
+    "whatsapp_title": "Bookings through WhatsApp too",
+    "whatsapp_text": "Your clients write on WhatsApp and the assistant books for you. You handle fewer repeated messages and never miss bookings outside business hours.",
+    "booking_title": "Bookings available 24/7",
+    "booking_text": "Let clients choose a service, professional and time from your public link. You keep managing the schedule you already know.",
+    "reminders_title": "Fewer no-shows with reminders",
+    "reminders_text": "Set up automatic reminders so clients show up on time and your schedule stays open for those who do.",
+    "team_title": "Invite your team",
+    "team_text": "Invite your professionals and share the schedule. Each one sees only their own work while you keep control of the business.",
+    "payments_title": "Get paid with less friction",
+    "payments_text": "Keep appointment payments in one place and track them from the same panel where you manage your schedule."
+  },
   "profile": {
     "complete_title": "Complete your profile",
     "note": "You created your ReservaYa account. To also book through WhatsApp with our AI assistant, just enter your phone: we will send you an invitation right away. Your city is optional.",
@@ -521,7 +541,23 @@
     "city_count_hint": "{{count}} cities available",
     "submit": "Save and get the invitation",
     "done": "Done! We sent you the WhatsApp invitation. 📲",
-    "error": "Could not save your profile. Please try again."
+    "error": "Could not save your profile. Please try again.",
+    "edit_title": "My profile",
+    "edit_note": "Update your details. If you change your WhatsApp number, we verify it before applying the change.",
+    "name_label": "Name",
+    "email_label": "Email",
+    "email_invalid": "Enter a valid email address.",
+    "phone_hint": "WhatsApp number including the country code.",
+    "phone_change_note": "If you change your number, we will send a WhatsApp code to verify it.",
+    "save": "Save changes",
+    "saved": "Details updated successfully.",
+    "verify_title": "Verify your new number",
+    "verify_note": "Send this message from your new WhatsApp number. The code arrives only in the chat, never on the page.",
+    "verify_send": "Send on WhatsApp",
+    "resend": "Resend code",
+    "resend_done": "Code resent on WhatsApp.",
+    "phone_verified": "Number verified and updated.",
+    "code_expired": "The code expired. Request a new one."
   },
   "auth": {
     "register": {

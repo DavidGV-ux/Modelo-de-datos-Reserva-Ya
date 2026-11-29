@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSidenavModule } from '@angular/material/sidenav';
 import { MatDividerModule } from '@angular/material/divider';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LocaleSwitcher } from '../../shared/components/locale-switcher/locale-switcher.component';
@@ -25,6 +26,7 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
     MatIconModule,
     MatSidenavModule,
     MatDividerModule,
+    MatMenuModule,
     TranslatePipe,
     LocaleSwitcher,
   ],
@@ -118,10 +120,28 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
                   <mat-icon>person</mat-icon>
                   <span>{{ 'landing.go_client_dashboard' | translate }}</span>
                 </button>
-                <button mat-stroked-button class="platform__cta" (click)="logout()">
-                  <mat-icon>logout</mat-icon>
-                  <span>{{ 'common.logout' | translate }}</span>
+                <button
+                  mat-icon-button
+                  [matMenuTriggerFor]="platformUserMenu"
+                  class="platform__avatar"
+                  [attr.aria-label]="'dashboard.menu_profile' | translate"
+                >
+                  <span class="platform__avatar-circle">{{ initials() }}</span>
                 </button>
+                <mat-menu #platformUserMenu="matMenu" xPosition="before">
+                  <button mat-menu-item routerLink="/app/perfil">
+                    <mat-icon>manage_accounts</mat-icon>
+                    <span>{{ 'dashboard.menu_profile' | translate }}</span>
+                  </button>
+                  <button mat-menu-item routerLink="/app/tips">
+                    <mat-icon>lightbulb</mat-icon>
+                    <span>{{ 'dashboard.menu_tips' | translate }}</span>
+                  </button>
+                  <button mat-menu-item (click)="logout()">
+                    <mat-icon>logout</mat-icon>
+                    <span>{{ 'common.logout' | translate }}</span>
+                  </button>
+                </mat-menu>
               } @else {
                 <button mat-flat-button class="platform__cta" (click)="login()">
                   {{ 'common.login' | translate }}
@@ -232,6 +252,18 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
       align-items: center;
       gap: 8px;
     }
+    .platform__avatar-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
     .platform__content {
       min-height: calc(100vh - 137px);
     }
@@ -322,6 +354,12 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
 })
 export class PlatformLayout {
   protected readonly auth = inject(AuthService);
+  protected readonly initials = computed(() => {
+    const session = this.auth.session();
+    const source = session.name ?? session.email ?? '?';
+    const parts = source.split(/[\s@._-]+/).filter(Boolean);
+    return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
+  });
   private readonly router = inject(Router);
   private readonly dialog = inject(MatDialog);
   private readonly platform = inject(PlatformService);
@@ -388,7 +426,7 @@ export class PlatformLayout {
 
   protected login(): void {
     void this.auth.login().subscribe((ok) => {
-      if (ok) void this.router.navigateByUrl('/');
+      if (ok) void this.router.navigateByUrl('/app');
     });
   }
 

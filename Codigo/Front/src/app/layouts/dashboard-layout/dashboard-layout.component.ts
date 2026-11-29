@@ -105,13 +105,26 @@ interface MenuLink {
             <span>{{ 'common.back_home' | translate }}</span>
           </button>
           <app-locale-switcher />
-          <button mat-icon-button [matMenuTriggerFor]="userMenu" aria-label="Usuario">
-            <mat-icon>account_circle</mat-icon>
+          <button
+            mat-icon-button
+            [matMenuTriggerFor]="userMenu"
+            class="shell__avatar"
+            [attr.aria-label]="'dashboard.menu_profile' | translate"
+          >
+            <span class="shell__avatar-circle">{{ initials() }}</span>
           </button>
           <mat-menu #userMenu="matMenu" xPosition="before">
             <button mat-menu-item disabled>
               <mat-icon>person</mat-icon>
-              <span>{{ displayName() ?? 'user@reserwaya.io' }}</span>
+              <span>{{ displayName() ?? userEmail() ?? 'ReservaYa' }}</span>
+            </button>
+            <button mat-menu-item routerLink="/app/perfil">
+              <mat-icon>manage_accounts</mat-icon>
+              <span>{{ 'dashboard.menu_profile' | translate }}</span>
+            </button>
+            <button mat-menu-item routerLink="/app/tips">
+              <mat-icon>lightbulb</mat-icon>
+              <span>{{ 'dashboard.menu_tips' | translate }}</span>
             </button>
             <button mat-menu-item (click)="logout()">
               <mat-icon>logout</mat-icon>
@@ -239,6 +252,19 @@ interface MenuLink {
       flex: 1;
     }
 
+    .shell__avatar-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: var(--mat-sys-primary-container);
+      color: var(--mat-sys-on-primary-container);
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
     .shell__page {
       padding: 24px;
       max-width: 1200px;
@@ -256,12 +282,21 @@ export class DashboardLayout implements OnInit {
   private readonly destroy = inject(DestroyRef);
 
   protected readonly displayName = computed(() => this.auth.session().name);
+  protected readonly userEmail = computed(() => this.auth.session().email);
+  protected readonly initials = computed(() => {
+    const source = this.displayName() ?? this.userEmail() ?? '?';
+    const parts = source.split(/[\s@._-]+/).filter(Boolean);
+    return parts.slice(0, 2).map((part) => part[0]).join('').toUpperCase() || '?';
+  });
 
   protected readonly allBusinesses = signal<TenantMembership[]>([]);
   protected readonly activeBusiness = signal<TenantMembership | null>(null);
   protected readonly panel = signal<PanelId>('client');
 
-  protected readonly visibleLinks = computed<MenuLink[]>(() => MENU[this.panel()]);
+  protected readonly visibleLinks = computed<MenuLink[]>(() => [
+    ...MENU[this.panel()],
+    ...COMMON_MENU,
+  ]);
   protected readonly roleLabel = computed(() => {
     switch (this.panel()) {
       case 'admin':
@@ -376,3 +411,10 @@ const MENU: Record<PanelId, MenuLink[]> = {
     { label: 'dashboard.menu_tenants', route: '/app/admin', icon: 'storefront' },
   ],
 };
+
+/** Acciones disponibles para cualquier perfil autenticado. */
+const COMMON_MENU: MenuLink[] = [
+  { label: 'dashboard.menu_create_business', route: '/crear-negocio', icon: 'add_business' },
+  { label: 'dashboard.menu_tips', route: '/app/tips', icon: 'lightbulb' },
+  { label: 'dashboard.menu_profile', route: '/app/perfil', icon: 'manage_accounts' },
+];
