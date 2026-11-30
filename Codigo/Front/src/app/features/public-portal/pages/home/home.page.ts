@@ -114,7 +114,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
         @for (professional of professionals(); track professional.id) {
           <div class="team-card">
             @if (professional.avatarUrl) {
-              <img class="team-card__avatar" [src]="professional.avatarUrl" [alt]="professional.name" loading="lazy" />
+              <img class="team-card__avatar" [src]="professional.avatarUrl" [alt]="professional.name" loading="lazy" crossorigin="anonymous" />
             } @else {
               <span class="team-card__avatar">{{ professional.name.charAt(0) }}</span>
             }

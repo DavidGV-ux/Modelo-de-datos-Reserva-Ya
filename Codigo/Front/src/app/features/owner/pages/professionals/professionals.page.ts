@@ -41,7 +41,7 @@ import { compressLogoFile, LOGO_RULES, logoErrorKind } from '../../../../shared/
         @for (professional of professionals(); track professional.id) {
           <mat-card class="prof">
             @if (professional.avatarUrl) {
-              <img class="prof__avatar prof__avatar--image" [src]="professional.avatarUrl" [alt]="professional.name" />
+              <img class="prof__avatar prof__avatar--image" [src]="professional.avatarUrl" [alt]="professional.name" crossorigin="anonymous" />
             } @else {
               <div class="prof__avatar">{{ professional.name.charAt(0) }}</div>
             }
