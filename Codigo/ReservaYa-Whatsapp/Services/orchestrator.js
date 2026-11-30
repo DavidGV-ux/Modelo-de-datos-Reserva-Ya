@@ -1468,6 +1468,9 @@ class Orchestrator {
 
   async #cancelStep(conv, ctx, text) {
     const clean = text.trim();
+    if (/(mis reservas|mis citas|mis agendamientos|reservas|historial)/i.test(clean) || clean === '3') {
+      return this.#misReservas(conv);
+    }
     if (!/^(s[ií]|s|confirmar|confirmo)$/i.test(clean)) {
       await dbService.clearContext(conv.phone);
       await whatsappService.sendMessage(conv.waId, 'Listo, no cancelamos nada. 😊');

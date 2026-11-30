@@ -155,6 +155,16 @@ test('fuera de la ventana no cancela y deriva la devolución con estudio a la pl
   assert.equal(store.get(PHONE).context, undefined);
 });
 
+test('pedir mis reservas durante la confirmación vuelve a listar sin cancelar', async () => {
+  await send('mis reservas');
+  await send('cancelar 1');
+  await send('mis reservas');
+
+  assert.match(sent.at(-1), /Para cancelar una cita disponible/);
+  assert.equal(cancelled.length, 0);
+  assert.equal(store.get(PHONE).context.items.length, 1);
+});
+
 test('rechaza un número que no está en la lista', async () => {
   await send('cancelar 9');
   assert.match(sent.at(-1), /No encontré esa cita/);
