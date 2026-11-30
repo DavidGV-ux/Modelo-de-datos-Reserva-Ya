@@ -1503,6 +1503,11 @@ class Orchestrator {
         );
       } else if (code === 'APPOINTMENT_TERMINAL') {
         await whatsappService.sendMessage(conv.waId, 'Esa cita ya no está activa, no se puede cancelar.');
+      } else if (code === 'FORBIDDEN' || code === 'NOT_FOUND') {
+        await whatsappService.sendMessage(
+          conv.waId,
+          'No encontré esa cita con tu número. Escribe *mis reservas* para ver tus citas disponibles.',
+        );
       } else {
         Utils.log('warn', `cancelAppointmentByBot: ${err.message}`);
         await whatsappService.sendMessage(conv.waId, 'No pudimos cancelar la cita. Intenta de nuevo desde *mis reservas*.');
