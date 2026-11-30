@@ -69,7 +69,7 @@
                             </div>
                             <div class="${properties.kcFormOptionsWrapperClass!}">
                                 <#if realm.resetPasswordAllowed>
-                                    <span><a tabindex="6" href="${url.loginResetCredentialsUrl}">${msg("doForgotPassword")}</a></span>
+                                    <span><a tabindex="6" href="${properties.portalUrl!'/'}/recuperar-clave">${msg("doForgotPassword")}</a></span>
                                 </#if>
                             </div>
 
