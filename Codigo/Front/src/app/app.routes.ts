@@ -49,6 +49,13 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./features/auth/pages/register/register.page').then((m) => m.RegisterPage),
       },
+      {
+        path: 'recuperar-clave',
+        loadComponent: () =>
+          import('./features/auth/pages/password-reset/password-reset.page').then(
+            (m) => m.PasswordResetPage,
+          ),
+      },
     ],
   },
   {

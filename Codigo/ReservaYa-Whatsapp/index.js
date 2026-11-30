@@ -253,7 +253,7 @@ app.post('/internal/events', async (req, res) => {
           const message =
             `${name}\n` +
             `Tu código de verificación de *ReservaYa* es: *${code}*\n\n` +
-            `Ingrésalo en la pantalla de registro para validar tu número. ` +
+            `Ingrésalo en ReservaYa para continuar. ` +
             `El código vence en 10 minutos. Si no lo solicitaste, ignora este mensaje.`;
           await whatsappService.sendMessage(phone, message);
           sentWithText = true;

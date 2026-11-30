@@ -1,0 +1,258 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { ApiService } from '../../../../core/http/api.service';
+
+@Component({
+  selector: 'app-password-reset-page',
+  imports: [
+    RouterLink,
+    ReactiveFormsModule,
+    TranslatePipe,
+    MatButtonModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+  ],
+  template: `
+    <section class="reset">
+      <mat-card class="reset__card">
+        <h1>{{ 'auth.reset.title' | translate }}</h1>
+
+        @if (step() === 'phone') {
+          <p>{{ 'auth.reset.subtitle' | translate }}</p>
+          <form (ngSubmit)="requestCode()">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'auth.reset.phone_label' | translate }}</mat-label>
+              <input matInput type="tel" [formControl]="phone" autocomplete="tel" />
+              <mat-hint>{{ 'auth.reset.phone_hint' | translate }}</mat-hint>
+            </mat-form-field>
+            <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
+              {{ (submitting() ? 'auth.reset.sending' : 'auth.reset.send') | translate }}
+            </button>
+          </form>
+        }
+
+        @if (step() === 'code') {
+          <p>{{ 'auth.reset.code_text' | translate }}</p>
+          <form (ngSubmit)="verifyCode()">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'auth.reset.code_label' | translate }}</mat-label>
+              <input matInput inputmode="numeric" maxlength="6" [formControl]="code" autocomplete="one-time-code" />
+              <mat-hint>{{ 'auth.reset.code_hint' | translate }}</mat-hint>
+            </mat-form-field>
+            <div class="reset__actions">
+              <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
+                {{ 'auth.reset.verify' | translate }}
+              </button>
+              <button mat-button type="button" [disabled]="submitting()" (click)="requestCode()">
+                {{ 'auth.reset.resend' | translate }}
+              </button>
+            </div>
+          </form>
+        }
+
+        @if (step() === 'password') {
+          <p>{{ 'auth.reset.password_text' | translate }}</p>
+          <form (ngSubmit)="confirm()">
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'auth.reset.password_label' | translate }}</mat-label>
+              <input matInput type="password" [formControl]="password" autocomplete="new-password" />
+            </mat-form-field>
+            <mat-form-field appearance="outline">
+              <mat-label>{{ 'auth.reset.confirm_label' | translate }}</mat-label>
+              <input matInput type="password" [formControl]="confirmPassword" autocomplete="new-password" />
+            </mat-form-field>
+            <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
+              {{ (submitting() ? 'auth.reset.saving' : 'auth.reset.save') | translate }}
+            </button>
+          </form>
+        }
+
+        @if (step() === 'done') {
+          <h2>{{ 'auth.reset.done_title' | translate }}</h2>
+          <p>{{ 'auth.reset.done_text' | translate }}</p>
+          <a mat-flat-button color="primary" routerLink="/">{{ 'auth.reset.back_home' | translate }}</a>
+        }
+      </mat-card>
+    </section>
+  `,
+  styles: `
+    .reset {
+      display: flex;
+      justify-content: center;
+      padding: 48px 20px;
+    }
+    .reset__card {
+      width: min(100%, 460px);
+      padding: 28px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 24px;
+    }
+    h2 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+    p {
+      color: var(--mat-sys-on-surface-variant);
+    }
+    form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    mat-form-field {
+      width: 100%;
+    }
+    .reset__actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+  `,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PasswordResetPage {
+  private readonly api = inject(ApiService);
+  private readonly translate = inject(TranslateService);
+
+  protected readonly step = signal<'phone' | 'code' | 'password' | 'done'>('phone');
+  protected readonly submitting = signal(false);
+
+  protected readonly phone = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/^\+?[\d\s()-]{7,20}$/)],
+  });
+  protected readonly code = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/^\d{6}$/)],
+  });
+  protected readonly password = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.minLength(8), Validators.maxLength(72)],
+  });
+  protected readonly confirmPassword = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required],
+  });
+
+  protected requestCode(): void {
+    if (this.phone.invalid) {
+      this.phone.markAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.api
+      .post<{ ok: true; retryAfterSeconds: number }>('/public/auth/password-reset/request', {
+        phone: this.phone.value.trim(),
+      })
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          this.step.set('code');
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          void this.showError(err);
+        },
+      });
+  }
+
+  protected verifyCode(): void {
+    if (this.code.invalid) {
+      this.code.markAsTouched();
+      return;
+    }
+    this.submitting.set(true);
+    this.api
+      .post<{ ok: true }>('/public/auth/password-reset/verify', {
+        phone: this.phone.value.trim(),
+        code: this.code.value.trim(),
+      })
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          this.step.set('password');
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          void this.showError(err);
+        },
+      });
+  }
+
+  protected confirm(): void {
+    if (this.password.invalid || this.confirmPassword.invalid) {
+      this.password.markAsTouched();
+      this.confirmPassword.markAsTouched();
+      return;
+    }
+    const password = this.password.value;
+    if (password !== this.confirmPassword.value) {
+      void this.showMessage('auth.reset.error_mismatch');
+      return;
+    }
+    if (!/[a-z]/.test(password) || !/[A-Z]/.test(password) || !/\d/.test(password) || !/[^A-Za-z0-9]/.test(password)) {
+      void this.showMessage('auth.reset.error_password');
+      return;
+    }
+    this.submitting.set(true);
+    this.api
+      .post<{ ok: true }>('/public/auth/password-reset/confirm', {
+        phone: this.phone.value.trim(),
+        code: this.code.value.trim(),
+        password,
+        confirmPassword: this.confirmPassword.value,
+      })
+      .subscribe({
+        next: () => {
+          this.submitting.set(false);
+          this.step.set('done');
+        },
+        error: (err: unknown) => {
+          this.submitting.set(false);
+          void this.showError(err);
+        },
+      });
+  }
+
+  private async showError(err: unknown): Promise<void> {
+    const error = (err as { error?: { error?: { code?: string; details?: { code?: string } } } })
+      .error?.error;
+    const code = String(error?.details?.code ?? error?.code ?? 'UNKNOWN');
+    const key =
+      code === 'CODE_RATE_LIMITED'
+        ? 'auth.reset.error_rate_limited'
+        : code === 'INVALID_CODE'
+          ? 'auth.reset.error_invalid_code'
+          : code === 'CODE_EXPIRED'
+            ? 'auth.reset.error_expired'
+            : code === 'TOO_MANY_ATTEMPTS'
+              ? 'auth.reset.error_attempts'
+              : code === 'VALIDATION_ERROR'
+                ? 'auth.reset.error_password'
+                : 'auth.reset.error_generic';
+    await this.showMessage(key);
+  }
+
+  private async showMessage(key: string): Promise<void> {
+    const { default: Swal } = await import('sweetalert2');
+    await Swal.fire({
+      icon: 'error',
+      title: this.translate.instant('auth.reset.error_title'),
+      text: this.translate.instant(key),
+      confirmButtonText: this.translate.instant('common.close'),
+      customClass: { popup: 'ry-swal' },
+    });
+  }
+}
