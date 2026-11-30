@@ -157,7 +157,7 @@
     "document_type_PP": "Stay permit",
     "contact_email": "Email (optional)",
     "contact_document": "ID document (optional)",
-    "contact_document_hint": "National ID, passport or driver's license. Use it to check your history without registering.",
+    "contact_document_hint": "National ID, passport or driver's license.",
     "details_toggle": "Need to add an address or optional details? Add them here",
     "details_label": "Address or optional details",
     "details_placeholder": "E.g. 10 Main St, apt 402, ring bell 2",
