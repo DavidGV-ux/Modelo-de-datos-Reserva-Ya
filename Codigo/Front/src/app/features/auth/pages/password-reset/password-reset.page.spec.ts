@@ -118,6 +118,30 @@ describe('PasswordResetPage — recuperación con código de WhatsApp', () => {
     fixture.destroy();
   });
 
+  it('informa cuando la clave nueva ya fue usada', () => {
+    const fixture = TestBed.createComponent(PasswordResetPage);
+    const page = fixture.componentInstance as any;
+    prepare(page);
+    page.code.setValue('123456');
+    page.password.setValue('NuevaClave123!');
+    page.confirmPassword.setValue('NuevaClave123!');
+    const shown: string[] = [];
+    page.showMessage = (key: string) => {
+      shown.push(key);
+      return Promise.resolve();
+    };
+
+    page.confirm();
+    const req = http.expectOne('/api/public/auth/password-reset/confirm');
+    req.flush(
+      { error: { code: 'PASSWORD_REUSED' } },
+      { status: 400, statusText: 'Bad Request' },
+    );
+
+    expect(shown).toEqual(['auth.reset.error_password_reused']);
+    fixture.destroy();
+  });
+
   it('guarda la clave nueva con el código ya verificado', () => {
     const fixture = TestBed.createComponent(PasswordResetPage);
     const page = fixture.componentInstance as any;

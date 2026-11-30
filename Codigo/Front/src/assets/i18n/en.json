@@ -848,6 +848,7 @@
       "error_expired": "The code expired. Request a new one.",
       "error_attempts": "Too many wrong codes. Request a new one.",
       "error_password": "Use 8 to 72 characters, including uppercase, lowercase, a number and a symbol.",
+      "error_password_reused": "That password was used before. Choose a different one.",
       "error_mismatch": "Passwords do not match."
     }
   },
