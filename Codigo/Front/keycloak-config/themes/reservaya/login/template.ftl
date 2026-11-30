@@ -31,6 +31,7 @@
   <script src="${url.resourcesPath}/js/sweetalert2.min.js" defer></script>
   <script src="${url.resourcesPath}/js/theme.js" defer></script>
   <script type="module" src="${url.resourcesPath}/js/passwordVisibility.js"></script>
+  <script src="${url.resourcesPath}/js/passwordPolicyHint.js" defer></script>
 </head>
 <body class="ry-body ${bodyClass!''}" data-page-id="login-${pageId}">
   <div class="ry-shell d-flex flex-column align-items-center justify-content-center min-vh-100 px-3 py-4">

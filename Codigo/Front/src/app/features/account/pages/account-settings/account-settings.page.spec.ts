@@ -66,7 +66,7 @@ describe('AccountSettingsPage — panel independiente de datos', () => {
     fixture.destroy();
   });
 
-  it('con ?verify=1 inicia la verificación del número del perfil sin esperar un cambio', async () => {
+  it('con ?verify=1 espera a guardar para iniciar la verificación del número del perfil', async () => {
     TestBed.overrideProvider(ActivatedRoute, {
       useValue: { snapshot: { queryParamMap: convertToParamMap({ verify: '1' }) } },
     });
@@ -76,9 +76,32 @@ describe('AccountSettingsPage — panel independiente de datos', () => {
     const page = fixture.componentInstance as any;
     await page.ngOnInit();
 
+    expect(startPhoneChange).not.toHaveBeenCalled();
+    expect(page.verifying()).toBe(false);
+
+    page.form.patchValue({ name: 'Ana Perez', email: 'ana@test.com', phone: originalPhone, city: 'Tunja' });
+    await page.save();
+
     expect(startPhoneChange).toHaveBeenCalledWith(originalPhone);
     expect(page.verifying()).toBe(true);
     expect(page.verificationToken()).toBe('RY-abcdef123456');
+    fixture.destroy();
+  });
+
+  it('con autostart=1 inicia la verificación tras guardar el diálogo de datos', async () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: {
+        snapshot: { queryParamMap: convertToParamMap({ verify: '1', autostart: '1' }) },
+      },
+    });
+    const fixture = TestBed.createComponent(AccountSettingsPage);
+    fixture.detectChanges();
+
+    const page = fixture.componentInstance as any;
+    await page.ngOnInit();
+
+    expect(startPhoneChange).toHaveBeenCalledWith(originalPhone);
+    expect(page.verifying()).toBe(true);
     fixture.destroy();
   });
 

@@ -13,6 +13,7 @@ import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PlatformService } from '../../services/platform.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { noDigitsValidator } from '../../../../shared/utils/text-validation';
 
 type CountryOption = { isoCode: string; name: string; phonecode: string; flag: string };
 
@@ -80,11 +81,17 @@ async function loadCities(countryIso: string): Promise<string[]> {
         <mat-form-field appearance="outline" class="profile__field">
           <mat-label>{{ 'auth.register.first_name_label' | translate }}</mat-label>
           <input matInput formControlName="firstName" autocomplete="given-name" />
+          @if (form.controls.firstName.hasError('noDigits')) {
+            <mat-error>{{ 'auth.register.first_name_no_digits' | translate }}</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="profile__field">
           <mat-label>{{ 'auth.register.last_name_label' | translate }}</mat-label>
           <input matInput formControlName="lastName" autocomplete="family-name" />
+          @if (form.controls.lastName.hasError('noDigits')) {
+            <mat-error>{{ 'auth.register.last_name_no_digits' | translate }}</mat-error>
+          }
         </mat-form-field>
 
         <mat-form-field appearance="outline" class="profile__field">
@@ -215,11 +222,11 @@ export class CompleteProfileDialog {
   protected readonly form = new FormGroup({
     firstName: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.minLength(2), noDigitsValidator],
     }),
     lastName: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(2)],
+      validators: [Validators.required, Validators.minLength(2), noDigitsValidator],
     }),
     email: new FormControl('', {
       nonNullable: true,

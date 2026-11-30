@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,7 +12,7 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { USER_ROLES } from '../../../../core/auth/roles';
 import { LocaleSwitcher } from '../../../../shared/components/locale-switcher/locale-switcher.component';
-import { buildWhatsappDeepLink } from '../../../../shared/utils/qr-local';
+import { buildQrDataUrl, buildWhatsappDeepLink } from '../../../../shared/utils/qr-local';
 import { PlatformService } from '../../../../features/platform/services/platform.service';
 
 @Component({
@@ -59,13 +59,20 @@ import { PlatformService } from '../../../../features/platform/services/platform
                 target="_blank"
                 rel="noopener noreferrer"
                 [href]="whatsappDeepLink()"
+                (click)="startPolling()"
               >
                 <mat-icon>open_in_new</mat-icon>
                 {{ 'account.verify_send' | translate }}
               </a>
               <button mat-stroked-button (click)="resend()" [disabled]="resending()">
-                {{ 'account.resend' | translate }}
+                {{ 'account.regenerate' | translate }}
               </button>
+            </div>
+            <div class="account__qr">
+              <a [href]="whatsappDeepLink()" target="_blank" rel="noopener noreferrer" (click)="startPolling()">
+                <img [src]="whatsappQr()" [alt]="'auth.register.qr_alt' | translate" />
+              </a>
+              <p>{{ 'auth.register.qr_hint' | translate }}</p>
             </div>
           </mat-card>
         } @else {
@@ -198,6 +205,21 @@ import { PlatformService } from '../../../../features/platform/services/platform
       gap: 12px;
     }
 
+    .account__qr {
+      margin-top: 16px;
+      text-align: center;
+      color: var(--mat-sys-on-surface-variant);
+    }
+
+    .account__qr img {
+      width: 180px;
+      max-width: 100%;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 8px;
+      padding: 8px;
+      background: #fff;
+    }
+
     @media (max-width: 600px) {
       .account__header {
         padding: 12px 16px;
@@ -221,7 +243,6 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
   private readonly botPhone = '573123054870';
   private pollInterval: ReturnType<typeof setInterval> | null = null;
   private polling = false;
-  private autoVerifyStarted = false;
 
   protected readonly form = this.fb.nonNullable.group({
     name: [''],
@@ -230,6 +251,8 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
     city: [''],
   });
   protected readonly originalPhone = signal('');
+  protected readonly phoneVerified = signal(true);
+  protected readonly verifyRequested = signal(false);
   protected readonly pendingId = signal('');
   protected readonly verificationToken = signal('');
   protected readonly verifying = signal(false);
@@ -243,24 +266,27 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
         code: this.verificationToken(),
       }),
     );
+  protected readonly whatsappQr = computed(() => buildQrDataUrl(this.whatsappDeepLink()));
 
   async ngOnInit(): Promise<void> {
     await this.auth.ready;
     const profile = await firstValueFrom(this.platform.meProfile());
     this.originalPhone.set(profile?.phone ?? '');
+    this.phoneVerified.set(profile?.phoneVerified === true);
+    this.verifyRequested.set(this.route.snapshot.queryParamMap.get('verify') === '1');
     this.form.patchValue({
       name: profile?.name ?? this.auth.session().name ?? '',
       email: profile?.email ?? this.auth.session().email ?? '',
       phone: profile?.phone ?? '',
       city: profile?.city ?? '',
     });
+    // Solo el guardado explícito del diálogo de datos pide el inicio automático.
+    // Una navegación normal a /cuenta deja el formulario editable hasta Guardar.
     if (
-      this.route.snapshot.queryParamMap.get('verify') === '1' &&
+      this.route.snapshot.queryParamMap.get('autostart') === '1' &&
       profile?.phone &&
-      profile.phoneVerified !== true &&
-      !this.autoVerifyStarted
+      profile.phoneVerified !== true
     ) {
-      this.autoVerifyStarted = true;
       const started = await firstValueFrom(this.platform.startPhoneChange(profile.phone));
       this.pendingId.set(started.id);
       this.verificationToken.set(started.verificationToken);
@@ -285,6 +311,14 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
         value.phone.replace(/[^0-9]/g, '') !== this.originalPhone().replace(/[^0-9]/g, '');
       if (!phoneChanged) {
         await firstValueFrom(this.platform.saveMeProfile(value));
+        if (this.verifyRequested() && !this.phoneVerified() && this.originalPhone()) {
+          const started = await firstValueFrom(this.platform.startPhoneChange(this.originalPhone()));
+          this.pendingId.set(started.id);
+          this.verificationToken.set(started.verificationToken);
+          this.verifying.set(true);
+          this.startPolling();
+          return;
+        }
         this.notify('account.saved');
         return;
       }
@@ -321,7 +355,7 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
     }
   }
 
-  private startPolling(): void {
+  protected startPolling(): void {
     this.stopPolling();
     this.pollInterval = setInterval(() => void this.checkStatus(), 1000);
     void this.checkStatus();

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -16,6 +16,23 @@ export interface InviteProfessionalDialogData {
   tenantId: string;
   services: Service[];
   mode: 'create' | 'invite';
+}
+
+type CountryOption = { isoCode: string; name: string; phonecode: string; flag: string };
+
+let countryCache: CountryOption[] | null = null;
+async function loadCountries(): Promise<CountryOption[]> {
+  if (countryCache) return countryCache;
+  const csc = await import('country-state-city');
+  countryCache = csc.Country.getAllCountries()
+    .map((c) => ({
+      isoCode: c.isoCode,
+      name: c.name,
+      phonecode: String(c.phonecode ?? ''),
+      flag: c.flag ?? '',
+    }))
+    .sort((a, b) => a.name.localeCompare(b.name, 'es'));
+  return countryCache;
 }
 
 @Component({
@@ -84,8 +101,20 @@ export interface InviteProfessionalDialogData {
 
         @if (isCreate) {
           <mat-form-field appearance="outline">
+            <mat-label>{{ 'profile.phone_country_label' | translate }}</mat-label>
+            <mat-select formControlName="phoneCountry">
+              @for (country of countries(); track country.isoCode) {
+                <mat-option [value]="country.isoCode">
+                  {{ country.flag }} {{ country.name }} (+{{ country.phonecode }})
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+
+          <mat-form-field appearance="outline">
             <mat-label>{{ 'owner.create_phone_label' | translate }}</mat-label>
-            <input matInput formControlName="phone" type="tel" />
+            <span matPrefix class="invite__prefix">+{{ phoneCode() }}&nbsp;</span>
+            <input matInput formControlName="phone" type="tel" autocomplete="tel-national" />
             <mat-hint>{{ 'owner.create_phone_hint' | translate }}</mat-hint>
           </mat-form-field>
         }
@@ -140,6 +169,9 @@ export interface InviteProfessionalDialogData {
       font-size: 13px;
       margin: 0 0 12px;
     }
+    .invite__prefix {
+      color: var(--mat-sys-on-surface-variant);
+    }
     .invite__schedule-title {
       margin: 16px 0 0;
       font-weight: 600;
@@ -179,6 +211,12 @@ export class InviteProfessionalDialog {
 
   protected readonly isCreate = this.data.mode === 'create';
 
+  protected readonly countries = signal<CountryOption[]>([]);
+  protected readonly phoneCode = computed(
+    () =>
+      this.countries().find((c) => c.isoCode === this.form.controls.phoneCountry.value)?.phonecode ?? '57',
+  );
+
   protected readonly form = new FormGroup({
     name: new FormControl('', {
       validators: this.isCreate
@@ -193,8 +231,11 @@ export class InviteProfessionalDialog {
     email: new FormControl('', {
       validators: [Validators.required, Validators.email],
     }),
+    phoneCountry: new FormControl('CO', { nonNullable: true }),
     phone: new FormControl('', {
-      validators: this.isCreate ? [Validators.required, Validators.minLength(7)] : [],
+      validators: this.isCreate
+        ? [Validators.required, Validators.minLength(7), Validators.pattern(/^\+?[0-9\s()-]+$/)]
+        : [],
     }),
     title: new FormControl('', {
       validators: [Validators.maxLength(80)],
@@ -205,6 +246,10 @@ export class InviteProfessionalDialog {
   });
 
   private schedule: WeeklySchedule | null = null;
+
+  constructor() {
+    void loadCountries().then((list) => this.countries.set(list));
+  }
 
   protected activeServices(): Service[] {
     return this.data.services.filter((s) => s.active);
@@ -229,6 +274,8 @@ export class InviteProfessionalDialog {
     if (this.form.invalid || this.scheduleInvalid()) return;
     const v = this.form.getRawValue();
     if (!v.email || !v.serviceIds?.length) return;
+    const rawPhone = (v.phone ?? '').trim();
+    const phone = rawPhone.startsWith('+') ? rawPhone : `+${this.phoneCode()}${rawPhone}`;
 
     this.submitting.set(true);
     const done = async (password?: string): Promise<void> => {
@@ -263,7 +310,7 @@ export class InviteProfessionalDialog {
           name: v.name!,
           lastName: v.lastName!,
           email: v.email,
-          phone: v.phone!,
+          phone,
           title: v.title || undefined,
           serviceIds: v.serviceIds,
           weeklySchedule: this.schedule ?? undefined,

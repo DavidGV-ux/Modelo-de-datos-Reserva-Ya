@@ -58,7 +58,8 @@ describe('InviteProfessionalDialog', () => {
       lastName: 'Pérez',
       title: '',
       email: 'ana@example.com',
-      phone: '+573001112233',
+      phoneCountry: 'CO',
+      phone: '3001112233',
       serviceIds: ['svc1'],
     });
     const writeText = vi.fn(async () => {});
@@ -93,6 +94,7 @@ describe('InviteProfessionalDialog', () => {
       lastName: '',
       title: '',
       email: 'ana@example.com',
+      phoneCountry: 'CO',
       phone: '',
       serviceIds: ['svc1'],
     });

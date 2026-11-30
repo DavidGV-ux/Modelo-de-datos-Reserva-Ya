@@ -452,7 +452,7 @@ export class PlatformLayout {
             .open(CompleteProfileDialog, { width: '460px', maxWidth: '92vw' })
             .afterClosed()
             .subscribe((done) => {
-              if (done) void this.router.navigate(['/cuenta'], { queryParams: { verify: 1 } });
+              if (done) void this.router.navigate(['/cuenta'], { queryParams: { verify: 1, autostart: 1 } });
             });
           return;
         }
