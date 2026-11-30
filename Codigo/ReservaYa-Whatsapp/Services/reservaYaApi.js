@@ -70,7 +70,15 @@ class ReservaYaApi {
   }
 
   async getClientHistory(tenantId, phone) {
-    return this.get(`/public/${encodeURIComponent(tenantId)}/appointments/history`, { phone });
+    const headers = config.reservaYa.botSecret ? { 'x-whatsapp-secret': config.reservaYa.botSecret } : undefined;
+    return this.get('/public/whatsapp/appointments', { phone, tenantId }, headers);
+  }
+
+  async cancelAppointmentByBot(tenantId, appointmentId, phone, reason) {
+    return this.post(
+      `/public/whatsapp/appointments/${encodeURIComponent(appointmentId)}/cancel?tenantId=${encodeURIComponent(tenantId)}`,
+      { phone, reason },
+    );
   }
 
   async lookupPhone(phone) {
