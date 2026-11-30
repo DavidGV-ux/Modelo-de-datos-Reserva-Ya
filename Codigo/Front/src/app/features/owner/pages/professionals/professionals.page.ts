@@ -31,9 +31,13 @@ import { compressLogoFile, LOGO_RULES, logoErrorKind } from '../../../../shared/
     <div class="profs">
       <div class="profs__head">
         <h1>{{ 'owner.professionals_title' | translate }}</h1>
-        <button mat-flat-button (click)="openInvite()">
-          <mat-icon>add</mat-icon>
+        <button mat-stroked-button (click)="openDialog('invite')">
+          <mat-icon>mail</mat-icon>
           {{ 'owner.invite_submit' | translate }}
+        </button>
+        <button mat-flat-button (click)="openDialog('create')">
+          <mat-icon>person_add</mat-icon>
+          {{ 'owner.create_submit' | translate }}
         </button>
       </div>
 
@@ -262,12 +266,13 @@ export class OwnerProfessionalsPage implements OnInit {
     });
   }
 
-  protected openInvite(): void {
+  protected openDialog(mode: 'create' | 'invite'): void {
     if (!this.currentTenantId) return;
     const tenantId = this.currentTenantId;
     const data: InviteProfessionalDialogData = {
       tenantId,
       services: this.serviceCatalog(),
+      mode,
     };
     this.dialog
       .open(InviteProfessionalDialog, { data, width: '480px', maxWidth: 'calc(100vw - 32px)' })

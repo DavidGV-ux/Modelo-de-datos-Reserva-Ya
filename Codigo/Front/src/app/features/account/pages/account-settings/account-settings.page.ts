@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -10,6 +10,7 @@ import { MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { USER_ROLES } from '../../../../core/auth/roles';
 import { LocaleSwitcher } from '../../../../shared/components/locale-switcher/locale-switcher.component';
 import { buildWhatsappDeepLink } from '../../../../shared/utils/qr-local';
 import { PlatformService } from '../../../../features/platform/services/platform.service';
@@ -213,6 +214,7 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
   private readonly auth = inject(AuthService);
   private readonly platform = inject(PlatformService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly translate = inject(TranslateService);
   private readonly snack = inject(MatSnackBar);
 
@@ -335,6 +337,8 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
         this.verifying.set(false);
         await this.ngOnInit();
         this.notify('account.phone_verified');
+        const isProfessional = this.auth.session().roles.includes(USER_ROLES.PROFESSIONAL);
+        await this.router.navigateByUrl(isProfessional ? '/app/professional' : '/app');
       } else if (status.expired || status.codeExpired) {
         this.stopPolling();
         this.notify('account.code_expired');

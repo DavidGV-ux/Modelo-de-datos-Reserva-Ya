@@ -15,6 +15,7 @@ import { noDigitsValidator } from '../../../../shared/utils/text-validation';
 export interface InviteProfessionalDialogData {
   tenantId: string;
   services: Service[];
+  mode: 'create' | 'invite';
 }
 
 @Component({
@@ -32,9 +33,9 @@ export interface InviteProfessionalDialogData {
   ],
   template: `
     @if (temporaryPassword()) {
-      <h2 mat-dialog-title>{{ 'owner.invite_done_title' | translate }}</h2>
+      <h2 mat-dialog-title>{{ 'owner.create_done_title' | translate }}</h2>
       <mat-dialog-content class="invite">
-        <p>{{ 'owner.invite_done_text' | translate }}</p>
+        <p>{{ 'owner.create_done_text' | translate }}</p>
         <div class="invite__secret">
           <code>{{ temporaryPassword() }}</code>
           <button mat-stroked-button type="button" (click)="copyPassword()">
@@ -50,30 +51,44 @@ export interface InviteProfessionalDialogData {
       </mat-dialog-actions>
     } @else {
     <form [formGroup]="form" (submit)="submit()">
-      <h2 mat-dialog-title>{{ 'owner.invite_title' | translate }}</h2>
+      <h2 mat-dialog-title>
+        {{ (isCreate ? 'owner.create_title' : 'owner.invite_title') | translate }}
+      </h2>
       <mat-dialog-content class="invite">
-        <p class="invite__note">{{ 'owner.invite_note' | translate }}</p>
+        <p class="invite__note">
+          {{ (isCreate ? 'owner.create_note' : 'owner.invite_note') | translate }}
+        </p>
 
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'auth.register.first_name_label' | translate }}</mat-label>
-          <input matInput formControlName="name" />
-          @if (form.controls.name.hasError('noDigits')) {
-            <mat-error>{{ 'owner.name_no_digits' | translate }}</mat-error>
-          }
-        </mat-form-field>
+        @if (isCreate) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'auth.register.first_name_label' | translate }}</mat-label>
+            <input matInput formControlName="name" />
+            @if (form.controls.name.hasError('noDigits')) {
+              <mat-error>{{ 'owner.name_no_digits' | translate }}</mat-error>
+            }
+          </mat-form-field>
 
-        <mat-form-field appearance="outline">
-          <mat-label>{{ 'auth.register.last_name_label' | translate }}</mat-label>
-          <input matInput formControlName="lastName" />
-          @if (form.controls.lastName.hasError('noDigits')) {
-            <mat-error>{{ 'owner.name_no_digits' | translate }}</mat-error>
-          }
-        </mat-form-field>
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'auth.register.last_name_label' | translate }}</mat-label>
+            <input matInput formControlName="lastName" />
+            @if (form.controls.lastName.hasError('noDigits')) {
+              <mat-error>{{ 'owner.name_no_digits' | translate }}</mat-error>
+            }
+          </mat-form-field>
+        }
 
         <mat-form-field appearance="outline">
           <mat-label>{{ 'owner.invite_email_label' | translate }}</mat-label>
           <input matInput formControlName="email" type="email" />
         </mat-form-field>
+
+        @if (isCreate) {
+          <mat-form-field appearance="outline">
+            <mat-label>{{ 'owner.create_phone_label' | translate }}</mat-label>
+            <input matInput formControlName="phone" type="tel" />
+            <mat-hint>{{ 'owner.create_phone_hint' | translate }}</mat-hint>
+          </mat-form-field>
+        }
 
         <mat-form-field appearance="outline">
           <mat-label>{{ 'owner.invite_title_label' | translate }}</mat-label>
@@ -105,7 +120,7 @@ export interface InviteProfessionalDialogData {
           @if (submitting()) {
             <mat-spinner diameter="20" />
           } @else {
-            {{ 'owner.invite_submit' | translate }}
+            {{ (isCreate ? 'owner.create_submit' : 'owner.invite_submit') | translate }}
           }
         </button>
       </mat-dialog-actions>
@@ -157,15 +172,29 @@ export class InviteProfessionalDialog {
   protected readonly temporaryPassword = signal<string | null>(null);
   protected readonly copied = signal(false);
 
+  private readonly data = inject<InviteProfessionalDialogData>(MAT_DIALOG_DATA);
+  private readonly platform = inject(PlatformService);
+  private readonly translate = inject(TranslateService);
+  private readonly dialogRef = inject(MatDialogRef<InviteProfessionalDialog>);
+
+  protected readonly isCreate = this.data.mode === 'create';
+
   protected readonly form = new FormGroup({
     name: new FormControl('', {
-      validators: [Validators.required, Validators.minLength(2), noDigitsValidator],
+      validators: this.isCreate
+        ? [Validators.required, Validators.minLength(2), noDigitsValidator]
+        : [],
     }),
     lastName: new FormControl('', {
-      validators: [Validators.required, Validators.minLength(2), noDigitsValidator],
+      validators: this.isCreate
+        ? [Validators.required, Validators.minLength(2), noDigitsValidator]
+        : [],
     }),
     email: new FormControl('', {
       validators: [Validators.required, Validators.email],
+    }),
+    phone: new FormControl('', {
+      validators: this.isCreate ? [Validators.required, Validators.minLength(7)] : [],
     }),
     title: new FormControl('', {
       validators: [Validators.maxLength(80)],
@@ -174,11 +203,6 @@ export class InviteProfessionalDialog {
       validators: [Validators.required],
     }),
   });
-
-  private readonly data = inject<InviteProfessionalDialogData>(MAT_DIALOG_DATA);
-  private readonly platform = inject(PlatformService);
-  private readonly translate = inject(TranslateService);
-  private readonly dialogRef = inject(MatDialogRef<InviteProfessionalDialog>);
 
   private schedule: WeeklySchedule | null = null;
 
@@ -203,45 +227,60 @@ export class InviteProfessionalDialog {
 
   submit(): void {
     if (this.form.invalid || this.scheduleInvalid()) return;
-    const v = this.form.value;
-    if (!v.name || !v.lastName || !v.email || !v.serviceIds?.length) return;
+    const v = this.form.getRawValue();
+    if (!v.email || !v.serviceIds?.length) return;
 
     this.submitting.set(true);
-    this.platform
-      .inviteProfessional(this.data.tenantId, {
-        name: v.name,
-        lastName: v.lastName,
-        email: v.email,
-        title: v.title || undefined,
-        serviceIds: v.serviceIds,
-        weeklySchedule: this.schedule ?? undefined,
-      })
-      .subscribe({
-        next: async (result) => {
-          this.submitting.set(false);
-          if (result.temporaryPassword) {
-            this.temporaryPassword.set(result.temporaryPassword);
-            return;
-          }
-          this.dialogRef.close(true);
-          const { default: Swal } = await import('sweetalert2');
-          await Swal.fire({
-            icon: 'success',
-            title: this.translate.instant('owner.invite_done_inbox'),
-            confirmButtonText: this.translate.instant('common.close'),
-            customClass: { popup: 'ry-swal' },
-          });
-        },
-        error: async () => {
-          this.submitting.set(false);
-          const { default: Swal } = await import('sweetalert2');
-          await Swal.fire({
-            icon: 'error',
-            title: this.translate.instant('owner.invite_error'),
-            confirmButtonText: this.translate.instant('common.close'),
-            customClass: { popup: 'ry-swal' },
-          });
-        },
+    const done = async (password?: string): Promise<void> => {
+      this.submitting.set(false);
+      if (password) {
+        this.temporaryPassword.set(password);
+        return;
+      }
+      this.dialogRef.close(true);
+      const { default: Swal } = await import('sweetalert2');
+      await Swal.fire({
+        icon: 'success',
+        title: this.translate.instant('owner.invite_done_inbox'),
+        confirmButtonText: this.translate.instant('common.close'),
+        customClass: { popup: 'ry-swal' },
       });
+    };
+    const failed = async (): Promise<void> => {
+      this.submitting.set(false);
+      const { default: Swal } = await import('sweetalert2');
+      await Swal.fire({
+        icon: 'error',
+        title: this.translate.instant(this.isCreate ? 'owner.create_error' : 'owner.invite_error'),
+        confirmButtonText: this.translate.instant('common.close'),
+        customClass: { popup: 'ry-swal' },
+      });
+    };
+
+    if (this.isCreate) {
+      this.platform
+        .createProfessional(this.data.tenantId, {
+          name: v.name!,
+          lastName: v.lastName!,
+          email: v.email,
+          phone: v.phone!,
+          title: v.title || undefined,
+          serviceIds: v.serviceIds,
+          weeklySchedule: this.schedule ?? undefined,
+        })
+        .subscribe({
+          next: (result) => void done(result.temporaryPassword),
+          error: () => void failed(),
+        });
+    } else {
+      this.platform
+        .inviteProfessional(this.data.tenantId, {
+          email: v.email,
+          title: v.title || undefined,
+          serviceIds: v.serviceIds,
+          weeklySchedule: this.schedule ?? undefined,
+        })
+        .subscribe({ next: () => void done(), error: () => void failed() });
+    }
   }
 }

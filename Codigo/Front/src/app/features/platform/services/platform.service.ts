@@ -138,31 +138,49 @@ export class PlatformService {
     return this.api.post<OnboardTenantResult>('/onboarding/tenants', payload);
   }
 
-  inviteProfessional(
+  createProfessional(
     tenantId: string,
     payload: {
       name: string;
-      lastName?: string;
+      lastName: string;
       email: string;
+      phone: string;
       title?: string;
       serviceIds: string[];
       weeklySchedule?: Record<string, Array<{ start: string; end: string }>>;
     },
   ): Observable<{
     professional: { id: string; tenantId: string; name: string; keycloakUserId: string };
-    linkedExistingAccount: boolean;
-    temporaryPassword?: string;
+    temporaryPassword: string;
   }> {
     if (environment.useMockBackend) {
       return of({
         professional: {
           id: `pr_${tenantId}_${payload.email.replace(/[^a-z0-9]/gi, '')}`,
           tenantId,
-          name: payload.name,
+          name: `${payload.name} ${payload.lastName}`,
           keycloakUserId: `kc_${payload.email.replace(/[^a-z0-9]/gi, '')}`,
         },
-        linkedExistingAccount: false,
+        temporaryPassword: 'temp-mock',
       });
+    }
+    return this.api.post(`/owner/${tenantId}/professionals/create`, payload, tenantId);
+  }
+
+  inviteProfessional(
+    tenantId: string,
+    payload: {
+      email: string;
+      title?: string;
+      serviceIds: string[];
+      weeklySchedule?: Record<string, Array<{ start: string; end: string }>>;
+    },
+  ): Observable<{
+    invitation: { id: string; status: 'pending' };
+    name: string;
+  }> {
+    if (environment.useMockBackend) {
+      return of({ invitation: { id: 'inv-mock', status: 'pending' }, name: payload.email });
     }
     return this.api.post(`/owner/${tenantId}/professionals/invite`, payload, tenantId);
   }

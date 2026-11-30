@@ -7,38 +7,58 @@ import { PlatformService } from '../../../platform/services/platform.service';
 import { InviteProfessionalDialog } from './invite-professional-dialog.component';
 
 describe('InviteProfessionalDialog', () => {
-  const inviteProfessional = vi.fn(() =>
+  const createProfessional = vi.fn(() =>
     of({
       professional: { id: 'pr1', tenantId: 'cafe-cloud', name: 'Ana Pérez', keycloakUserId: 'kc1' },
-      linkedExistingAccount: false,
       temporaryPassword: 'Ry9!temporal123',
     }),
   );
+  const inviteProfessional = vi.fn(() =>
+    of({ invitation: { id: 'inv1', status: 'pending' as const }, name: 'Ana Pérez' }),
+  );
 
-  beforeEach(() => {
-    inviteProfessional.mockClear();
+  function setup(mode: 'create' | 'invite') {
     TestBed.configureTestingModule({
       imports: [InviteProfessionalDialog],
       providers: [
         provideNoopAnimations(),
         provideTranslateService({ lang: 'es', fallbackLang: 'es' }),
-        { provide: MAT_DIALOG_DATA, useValue: { tenantId: 'cafe-cloud', services: [] } },
+        { provide: MAT_DIALOG_DATA, useValue: { tenantId: 'cafe-cloud', services: [], mode } },
         { provide: MatDialogRef, useValue: { close: vi.fn() } },
-        { provide: PlatformService, useValue: { inviteProfessional } },
+        { provide: PlatformService, useValue: { createProfessional, inviteProfessional } },
       ],
+    });
+    const fixture = TestBed.createComponent(InviteProfessionalDialog);
+    fixture.detectChanges();
+    return fixture.componentInstance as any;
+  }
+
+  beforeEach(() => {
+    createProfessional.mockClear();
+    inviteProfessional.mockClear();
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: (query: string) => ({
+        matches: false,
+        media: query,
+        addListener: () => {},
+        removeListener: () => {},
+        addEventListener: () => {},
+        removeEventListener: () => {},
+        dispatchEvent: () => false,
+      }),
     });
   });
 
-  it('muestra y copia la clave temporal devuelta por el back', async () => {
-    const fixture = TestBed.createComponent(InviteProfessionalDialog);
-    fixture.detectChanges();
-    const page = fixture.componentInstance as any;
+  it('crea la cuenta con teléfono y muestra la clave temporal para copiar', async () => {
+    const page = setup('create');
     page.scheduleInvalid.set(false);
     page.form.setValue({
       name: 'Ana',
       lastName: 'Pérez',
       title: '',
       email: 'ana@example.com',
+      phone: '+573001112233',
       serviceIds: ['svc1'],
     });
     const writeText = vi.fn(async () => {});
@@ -49,13 +69,41 @@ describe('InviteProfessionalDialog', () => {
 
     page.submit();
 
-    expect(inviteProfessional).toHaveBeenCalledWith(
+    expect(createProfessional).toHaveBeenCalledWith(
       'cafe-cloud',
-      expect.objectContaining({ name: 'Ana', lastName: 'Pérez', email: 'ana@example.com' }),
+      expect.objectContaining({
+        name: 'Ana',
+        lastName: 'Pérez',
+        email: 'ana@example.com',
+        phone: '+573001112233',
+      }),
     );
+    expect(inviteProfessional).not.toHaveBeenCalled();
     expect(page.temporaryPassword()).toBe('Ry9!temporal123');
     await page.copyPassword();
     expect(writeText).toHaveBeenCalledWith('Ry9!temporal123');
     expect(page.copied()).toBe(true);
+  });
+
+  it('invita sin pedir nombre, teléfono ni clave', () => {
+    const page = setup('invite');
+    page.scheduleInvalid.set(false);
+    page.form.setValue({
+      name: '',
+      lastName: '',
+      title: '',
+      email: 'ana@example.com',
+      phone: '',
+      serviceIds: ['svc1'],
+    });
+
+    page.submit();
+
+    expect(inviteProfessional).toHaveBeenCalledWith(
+      'cafe-cloud',
+      expect.objectContaining({ email: 'ana@example.com', serviceIds: ['svc1'] }),
+    );
+    expect(createProfessional).not.toHaveBeenCalled();
+    expect(page.temporaryPassword()).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { BUSINESS_ROLES, USER_ROLES, bestBusinessRole, type BusinessRole } from '../../core/auth/roles';
 import { LocaleSwitcher } from '../../shared/components/locale-switcher/locale-switcher.component';
 import { DashboardService } from '../../features/dashboard/services/dashboard.service';
+import { PlatformService } from '../../features/platform/services/platform.service';
 import { TenantMembership } from '../../core/http/api-mappers';
 
 type PanelId = 'home' | 'owner' | 'professional' | 'client' | 'admin';
@@ -310,6 +311,7 @@ interface MenuLink {
 export class DashboardLayout implements OnInit {
   private readonly auth = inject(AuthService);
   private readonly dashboard = inject(DashboardService);
+  private readonly platform = inject(PlatformService);
   private readonly router = inject(Router);
   private readonly destroy = inject(DestroyRef);
 
@@ -380,6 +382,16 @@ export class DashboardLayout implements OnInit {
       .subscribe((e) => this.syncPanel(e.urlAfterRedirects));
     this.syncPanel(this.router.url);
     this.loadPanelTenants();
+    this.requirePhoneVerification();
+  }
+
+  /** Un profesional con teléfono pendiente no entra al panel hasta verificarlo por WhatsApp. */
+  private requirePhoneVerification(): void {
+    this.platform.meProfile().subscribe((profile) => {
+      if (profile?.phone && profile.phoneVerified === false) {
+        void this.router.navigate(['/cuenta'], { queryParams: { verify: 1 } });
+      }
+    });
   }
 
   /**
