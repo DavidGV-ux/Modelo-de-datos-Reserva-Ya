@@ -4,7 +4,6 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ApiService } from '../../../../core/http/api.service';
-import { BookingService } from '../../../public-portal/services/booking.service';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { Appointment } from '../../../../shared/models/domain.model';
 import { ClientMyAppointmentsPage } from './my-appointments.page';
@@ -63,7 +62,6 @@ describe('ClientMyAppointmentsPage — devoluciones', () => {
             get: () => of({ settings: { cancellationToleranceHours: windowHours } }),
           },
         },
-        { provide: BookingService, useValue: { cancel: () => of({}) } },
       ],
     });
   });
@@ -78,6 +76,16 @@ describe('ClientMyAppointmentsPage — devoluciones', () => {
     Array.from(fixture.nativeElement.querySelectorAll('.refund-form__categories button')).map((b) =>
       (b as HTMLElement).textContent?.trim(),
     );
+
+  it('la tarjeta solo muestra el botón que abre el formulario de devolución', () => {
+    appointments = [appointment(48)];
+    const { fixture } = create();
+
+    const labels = Array.from(fixture.nativeElement.querySelectorAll('.appointment__side button')).map((b) =>
+      (b as HTMLElement).textContent?.trim(),
+    );
+    expect(labels).toEqual(['refunds.request']);
+  });
 
   it('dentro de la ventana solo ofrece la devolución por cancelación', () => {
     appointments = [appointment(48)];
