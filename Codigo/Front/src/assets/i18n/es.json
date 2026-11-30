@@ -42,7 +42,9 @@
     "legal": "Enlaces legales",
     "privacy_full": "Política de Privacidad y Tratamiento de Datos Personales (Habeas Data)",
     "terms_full": "Términos y Condiciones del Servicio",
-    "cookies_full": "Política de Cookies y Almacenamiento Local"
+    "cookies_full": "Política de Cookies y Almacenamiento Local",
+    "manual": "Manual de usuario",
+    "manual_cta": "Abrir el manual"
   },
   "privacy": {
     "back": "Volver al sitio principal"

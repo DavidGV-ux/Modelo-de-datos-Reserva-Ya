@@ -137,11 +137,20 @@
     body { overflow: visible; background: #fff; }
     .progress, .topbar, .hint, .note, dialog { display: none !important; }
     .deck { display: block; height: auto; padding: 0; }
-    .slide { display: block !important; max-height: none; overflow: visible; page-break-after: always; break-after: page; border: 1px solid var(--line); border-radius: 16px; padding: 32px; margin-bottom: 24px; box-shadow: none; }
+    .slide { display: flex !important; flex-direction: column; justify-content: center; width: 100%; max-width: none; max-height: none; min-height: 8.3in; overflow: visible; page-break-after: always; break-after: page; break-inside: avoid; border: 1px solid var(--line); border-radius: 16px; padding: 20px 28px; margin-bottom: 0; box-shadow: none; }
+    .card, .shot, .flow-step, .timeline { box-shadow: none !important; border-color: #e2eee8; border-radius: 10px; }
+    .card { padding: 12px 14px; }
+    .shot { padding: 6px; }
+    .kicker { margin-bottom: 8px; }
+    .punch { margin-top: 12px; }
+    .source { margin-top: 8px; }
     .slide:last-child { page-break-after: auto; break-after: auto; }
-    .shot img { height: 3.2in; }
-    h1 { font-size: 3.2rem; }
-    h2 { font-size: 2.3rem; }
+    .shot img { height: 2.2in; }
+    .shots.four .shot img { height: 1.8in; }
+    .shot.code-wide img { height: 1.4in; }
+    .shots.three .shot img { height: 2.0in; }
+    h1 { font-size: 3.0rem; }
+    h2 { font-size: 2.1rem; }
   }
 </style>
 </head>
@@ -166,8 +175,8 @@
     <h1>Detrás de cada cita<br />hay un negocio <span class="accent">esperando.</span></h1>
     <p class="lead">Sistema web multi-tenant de reservas para pequeños negocios. Agenda, anticipo y avisos en un solo lugar. Ya está funcionando con negocios reales.</p>
     <div class="chips"><span class="chip">UPTC · Sogamoso</span><span class="chip">Web + WhatsApp</span><span class="chip">Pago integrado</span><span class="chip">Multi-tenant</span></div>
-    <p class="punch">David Galvis · Fernando Ramírez · Ginna Plazas · Daniel · Cesar</p>
-    <div class="note">Apertura (0:00–0:55). La estructura sigue la sustentación oficial, pero el tono es de conversación: primero la persona, después la tecnología.</div>
+    <p class="punch">David Galvis · Fernando Ramírez · Ginna Plazas · Daniel Espinosa · Cesar Caro</p>
+    <div class="note">Apertura (0:00–0:30). La estructura sigue la sustentación oficial, pero el tono es de conversación: primero la persona, después la tecnología.</div>
   </section>
 
   <section class="slide diagnostic" data-title="Diagnóstico">
@@ -187,7 +196,7 @@
     </div>
     <p class="punch">El problema no es agendar: <span class="accent">es que agendar no garantiza nada.</span></p>
     <p class="source">Fuentes: DANE (EMICRON 2023), Sarmiento Suárez et al. (2024), Confecámaras e IFC – Banco Mundial.</p>
-    <div class="note">Diagnóstico (0:55–2:15). Las cuatro causas vienen de la diapositiva 2 del PDF; las cifras aterrizan la escala social.</div>
+    <div class="note">Diagnóstico (0:30–0:50). Las cuatro causas vienen de la sustentación; las cifras aterrizan la escala social.</div>
   </section>
 
   <section class="slide" data-title="Formulación">
@@ -199,11 +208,11 @@
       <div class="card"><span class="num">EN UNA FRASE</span><h3>Que la cita viva en un solo lugar</h3><p>Y que ese lugar sea confiable para el dueño, claro para el cliente y capaz de crecer con el negocio.</p></div>
     </div>
     <p class="punch">La pregunta se resume para la exposición oral: <span class="accent">un solo lugar, una sola verdad.</span></p>
-    <div class="note">Formulación (2:15–3:00). No leer la pregunta como tesis: decirla y explicarla con un ejemplo de barbería.</div>
+    <div class="note">Formulación (0:50–1:10). No leer la pregunta como tesis: decirla y explicarla con un ejemplo de barbería.</div>
   </section>
 
   <section class="slide" data-title="Objetivos">
-    <div class="kicker">03 · Objetivos <span class="voice">David</span></div>
+    <div class="kicker">03 · Objetivos <span class="voice">Cesar</span></div>
     <h2>Cuatro cosas que teníamos que lograr</h2>
     <div class="grid two">
       <div class="card"><span class="num">OE1 · AISLAR</span><h3>Cada negocio, su mundo</h3><p>Modelo documental e identidad delegada con OpenID Connect. Nadie ve lo que no le corresponde.</p></div>
@@ -212,11 +221,11 @@
       <div class="card"><span class="num">OE4 · VALIDAR</span><h3>Un anticipo justo</h3><p>Expiración y registro contable en sandbox. El hueco se libera si el pago no llega.</p></div>
     </div>
     <p class="punch">Cuatro objetivos, <span class="accent">una sola experiencia.</span></p>
-    <div class="note">Objetivos (3:00–3:45). Traducir cada OE a una promesa para el negocio, no a una sigla.</div>
+    <div class="note">Objetivos (1:10–1:30). Traducir cada OE a una promesa para el negocio, no a una sigla.</div>
   </section>
 
   <section class="slide" data-title="Propuesta">
-    <div class="kicker">04 · Propuesta <span class="voice">David</span></div>
+    <div class="kicker">04 · Propuesta <span class="voice">Daniel</span></div>
     <h2>A quién le sirve esto</h2>
     <div class="grid three">
       <div class="card"><span class="num">DUEÑOS Y PROFESIONALES</span><h3>Menos agenda mental</h3><p>Administran horarios y servicios sin vivir pegados al teléfono.</p></div>
@@ -225,18 +234,18 @@
     </div>
     <div class="chips"><span class="chip">Agenda compartida y aislada</span><span class="chip">Web + WhatsApp + avisos</span><span class="chip">Anticipos en sandbox</span></div>
     <p class="punch">No es para una barbería: <span class="accent">es para la barbería, la peluquería y la que viene.</span></p>
-    <div class="note">Propuesta (3:45–4:30). Empezar en Sogamoso no es limitar el producto: es probarlo donde se puede mirar a los ojos.</div>
+    <div class="note">Propuesta (1:30–2:00). Empezar en Sogamoso no es limitar el producto: es probarlo donde se puede mirar a los ojos.</div>
   </section>
 
   <section class="slide" data-title="Marco referencial">
-    <div class="kicker">05 · Marco referencial <span class="voice">David</span></div>
+    <div class="kicker">05 · Marco referencial <span class="voice">Cesar</span></div>
     <h2>No inventamos la rueda. La hicimos local.</h2>
     <div class="split">
       <div class="card"><span class="num">YA EXISTE</span><h3>Calendly · Fresha · Booksy · Square</h3><p>Ofrecen distintas modalidades de agendamiento digital. La sustentación los compara en orientación al negocio, uso de WhatsApp, pasarelas locales y condiciones comerciales.</p></div>
       <div class="card"><span class="num">NUESTRO ÁNGULO</span><h3>Agenda + disponibilidad + WhatsApp</h3><p>Reunir la agenda y la verificación en un mismo sistema; usar un canal familiar y anticipos con pasarelas locales; probar el flujo con negocios por turno de Sogamoso.</p></div>
     </div>
     <p class="punch">La diferencia no es tener un calendario: <span class="accent">es que el negocio pequeño pueda usarlo sin fricción.</span></p>
-    <div class="note">Marco referencial (4:30–5:10). No atacar a los grandes: reconocerlos y mostrar el ángulo local.</div>
+    <div class="note">Marco referencial (2:00–2:20). No atacar a los grandes: reconocerlos y mostrar el ángulo local.</div>
   </section>
 
   <section class="slide product" data-title="Producto real">
@@ -249,7 +258,7 @@
       <figure class="shot"><img src="assets/pitch-04-servicios.png" alt="Catálogo de servicios del tenant" /><figcaption><b>Catálogo</b> · servicios y profesionales</figcaption></figure>
     </div>
     <p class="punch">No es una web bonita: <span class="accent">es un lugar donde un negocio puede ser encontrado.</span></p>
-    <div class="note">Producto (5:10–6:00). Daniel muestra capturas reales. Clic para ampliar. No hablar de framework aquí.</div>
+    <div class="note">Producto (2:20–2:40). Daniel muestra capturas reales. Clic para ampliar. No hablar de framework aquí.</div>
   </section>
 
   <section class="slide" data-title="Flujo de reserva">
@@ -267,7 +276,7 @@
       <div class="flow-step"><strong>Resolver</strong><span>confirma o libera</span></div>
     </div>
     <p class="punch">El anticipo vence a los 15 minutos: <span class="accent">o se confirma, o el hueco vuelve.</span></p>
-    <div class="note">Flujo (6:00–6:50). Los cuatro pasos vienen de la diapositiva 9 del PDF; las capturas son del producto real.</div>
+    <div class="note">Flujo (2:40–3:00). Los cuatro pasos vienen de la sustentación; las capturas son del producto real.</div>
   </section>
 
   <section class="slide" data-title="Arquitectura">
@@ -282,7 +291,7 @@
       <div class="card"><span class="num">PAGOS Y AVISOS</span><h3>Wompi / PayU · Resend</h3><p>Anticipos en sandbox y notificaciones de respaldo.</p></div>
     </div>
     <p class="punch">Arquitectura hexagonal: <span class="accent">las reglas del negocio se quedan en el núcleo.</span></p>
-    <div class="note">Arquitectura (6:50–7:40). David explica los límites; Fernando toma WhatsApp. Ginna sigue con la operación.</div>
+    <div class="note">Arquitectura (3:00–3:20). David explica los límites; Fernando toma WhatsApp.</div>
   </section>
 
   <section class="slide" data-title="Operación">
@@ -294,11 +303,11 @@
       <div class="card"><span class="num">HÁBITO</span><h3>Cada cambio pasa por una puerta</h3><p>Compila, prueba, revisa secretos y solo entonces publica.</p></div>
     </div>
     <p class="punch">Ginna no vende servidores: <span class="accent">vende que el negocio pueda abrir tranquilo.</span></p>
-    <div class="note">Operación (7:40–8:20). Hablar de cuidado, no de infraestructura. Si preguntan: AWS, CI, secretos, backups y runbooks.</div>
+    <div class="note">Operación (3:20–3:35). Hablar de cuidado, no de infraestructura. Si preguntan: AWS, CI, secretos, backups y runbooks.</div>
   </section>
 
   <section class="slide" data-title="Concurrencia">
-    <div class="kicker">10 · Concurrencia <span class="voice">David</span></div>
+    <div class="kicker">10 · Concurrencia <span class="voice">Cesar</span></div>
     <h2>Cómo se evita una doble reserva</h2>
     <div class="split">
       <div class="timeline">
@@ -312,25 +321,22 @@
       </div>
     </div>
     <p class="punch">Dos personas, el mismo minuto: <span class="accent">solo una se queda con la hora.</span></p>
-    <div class="note">Concurrencia (8:20–9:00). Esta es la diapositiva 8 del PDF, traducida a una imagen simple.</div>
+    <div class="note">Concurrencia (3:35–3:50). Esta es la diapositiva sobre el choque, traducida a una imagen simple.</div>
   </section>
 
   <section class="slide evidence" data-title="Evidencia anti-cruce">
-    <div class="kicker">11 · No lo decimos, se ve <span class="voice">David</span></div>
+    <div class="kicker">11 · No lo decimos, se ve <span class="voice">Cesar</span></div>
     <h2>El hueco que no aparece es una doble reserva que no ocurrió</h2>
     <div class="shots two">
       <figure class="shot"><img src="assets/pitch-10-slots-disponibles.png" alt="Selector de horarios con huecos ocupados que no se ofrecen" /><figcaption><b>Interfaz real</b> · 09:45–11:00 no se ofrece</figcaption></figure>
       <figure class="shot"><img src="assets/pitch-11-api-booked.png" alt="Respuesta real de la API con horarios marcados como booked" /><figcaption><b>API real</b> · 6 huecos <code>booked</code></figcaption></figure>
     </div>
-    <figure class="shot code-wide" style="margin-top:12px">
-      <img src="assets/pitch-12-indice-unico.png" alt="Fragmento del código con el índice único y la conversión a conflicto 409" />
-      <figcaption><b>Código real</b> · índice único → 409 · clic para ampliar</figcaption>
-    </figure>
-    <div class="note">Evidencia (9:00–9:35). Capturas reales del 30/11: interfaz, API y código del repositorio.</div>
+    <p class="punch" style="margin-top:14px">La regla está en el sistema, no en la voluntad del dueño.</p>
+    <div class="note">Evidencia (3:50–4:05). Capturas reales: lo que ve el cliente y lo que responde la API.</div>
   </section>
 
   <section class="slide" data-title="Anticipo">
-    <div class="kicker">12 · Anticipo <span class="voice">David</span></div>
+    <div class="kicker">12 · Anticipo <span class="voice">Fernando</span></div>
     <h2>Cobrar también es cuidar el tiempo del otro</h2>
     <div class="flow">
       <div class="flow-step"><strong>1 · Se crea la sesión</strong><span>el anticipo queda definido</span></div><div class="arrow">→</div>
@@ -343,7 +349,7 @@
       <div class="card"><h3>Si no se paga a tiempo</h3><p>La reserva expira y el hueco vuelve a estar disponible para alguien más.</p></div>
     </div>
     <p class="punch">El anticipo no es solo dinero: <span class="accent">es un acuerdo cumplido.</span></p>
-    <div class="note">Anticipo (9:35–10:15). Une la diapositiva 9 (flujo) con el OE4 (expiración y registro contable).</div>
+    <div class="note">Anticipo (4:05–4:20). Fernando: anticipo y avisos.</div>
   </section>
 
   <section class="slide" data-title="Marco normativo">
@@ -357,7 +363,7 @@
     </div>
     <p class="punch">No es burocracia: <span class="accent">es la letra pequeña que hace grande la confianza.</span></p>
     <p class="source">Referentes: Ley 1581 de 2012, Ley 1480 de 2011 y W3C (2023).</p>
-    <div class="note">Marco normativo (10:15–10:55). Cesar lo cuenta como protección al cliente, no como trámite legal.</div>
+    <div class="note">Marco normativo (4:20–4:35). Cesar lo cuenta como protección al cliente, no como trámite legal.</div>
   </section>
 
   <section class="slide" data-title="Evaluación">
@@ -380,7 +386,7 @@
     </div>
     <p class="punch">Medir no es adornar: <span class="accent">es saber si el negocio puede confiar.</span></p>
     <p class="source">Los porcentajes y umbrales son metas de evaluación (diapositiva 11 del PDF), no resultados ya alcanzados. SUS: Brooke (1996).</p>
-    <div class="note">Evaluación (10:55–11:40). Cesar aclara que son metas; las capturas de QA son evidencia real.</div>
+    <div class="note">Evaluación (4:35–4:45). Cesar aclara que son metas; las capturas de QA son evidencia real.</div>
   </section>
 
   <section class="slide" data-title="Equipo">
@@ -388,17 +394,17 @@
     <h2>Cinco personas, una promesa</h2>
     <div class="grid five">
       <div class="card"><span class="num">SCRUM · INTEGRACIÓN</span><h3>David</h3><p>Pagos, expiración y cierre. Conecta las piezas y marca el ritmo.</p></div>
-      <div class="card"><span class="num">FRONTEND</span><h3>Daniel</h3><p>La cara del producto: portal, tenant, reserva e idiomas.</p></div>
+      <div class="card"><span class="num">FRONTEND</span><h3>Daniel Espinosa</h3><p>La cara del producto: portal, tenant, reserva e idiomas.</p></div>
       <div class="card"><span class="num">INFRA / DEVOPS</span><h3>Ginna</h3><p>Que eso que ves funcione también el lunes a las 8.</p></div>
       <div class="card"><span class="num">WHATSAPP &amp; IA</span><h3>Fernando</h3><p>La voz del producto donde el cliente ya está.</p></div>
-      <div class="card"><span class="num">DOCS &amp; QA</span><h3>Cesar</h3><p>La memoria y la evidencia de que todo funciona.</p></div>
+      <div class="card"><span class="num">DOCS &amp; QA</span><h3>Cesar Caro</h3><p>La memoria y la evidencia de que todo funciona.</p></div>
     </div>
     <p class="punch">Cada uno cuidó una parte. <span class="accent">David las unió.</span></p>
-    <div class="note">Equipo (11:40–12:10). Sin títulos jerárquicos: responsabilidades y cuidado.</div>
+    <div class="note">Equipo (4:45–4:55). Sin títulos jerárquicos: responsabilidades y cuidado.</div>
   </section>
 
   <section class="slide" data-title="Potencial">
-    <div class="kicker">16 · Potencial <span class="voice">David</span></div>
+    <div class="kicker">16 · Potencial <span class="voice">Ginna</span></div>
     <h2>De Sogamoso a cualquier ciudad</h2>
     <p class="lead">Hoy hay negocios reales en Colombia. Mañana puede estarlo cualquier esquina con un servicio y una agenda.</p>
     <div class="grid three" style="margin-top:16px">
@@ -413,7 +419,7 @@
     </div>
     <p class="punch">Un tenant no solo agenda: <span class="accent">amplía el alcance del negocio.</span></p>
     <p class="source">Fuentes: IFC – Banco Mundial; Confecámaras (2024).</p>
-    <div class="note">Potencial (12:10–13:00). No decir "piloto" ni "proyecto académico". Hablar de mercado y oportunidad.</div>
+    <div class="note">Potencial (4:55–5:05). No decir "piloto" ni "proyecto académico". Hablar de mercado y oportunidad.</div>
   </section>
 
   <section class="slide" data-title="Cierre">
@@ -421,14 +427,14 @@
     <h2>Lo que llevamos al escenario</h2>
     <p class="quote">"No vendemos un calendario. Vendemos la certeza de que cada cita existe, está pagada y llega a la persona correcta."</p>
     <div class="who">
-      <div><b>Daniel:</b> el cliente reserva en un minuto.</div>
+      <div><b>Daniel Espinosa:</b> el cliente reserva en un minuto.</div>
       <div><b>Ginna:</b> el negocio abre y todo sigue en pie.</div>
       <div><b>Fernando:</b> el cliente escucha el aviso donde ya está.</div>
       <div><b>Cesar:</b> hay evidencia de que funciona.</div>
     </div>
     <p class="punch"><span class="accent">Siguiente paso:</span> conectar el próximo negocio. La demo la hacemos ahora mismo.</p>
     <p class="source">Fuentes y método: DANE (EMICRON 2023), Sarmiento Suárez et al. (2024), Confecámaras, IFC, Ley 1581 de 2012, Ley 1480 de 2011 y W3C (2023).</p>
-    <div class="note">Cierre (13:00–14:10). Round-robin de una frase; David cierra con la frase y el CTA. Terminar invitando a ver el flujo real.</div>
+    <div class="note">Cierre (5:05–5:50). Round-robin de una frase; David cierra con la frase y el CTA. Terminar invitando a ver el flujo real.</div>
   </section>
 
 </main>
