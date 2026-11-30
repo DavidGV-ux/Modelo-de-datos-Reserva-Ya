@@ -36,6 +36,20 @@ class Orchestrator {
 
     if (await dbService.markMessageProcessed(messageId)) return;
 
+    // Solo cuentas verificadas (o negocios dados de alta) pueden usar el bot.
+    // El código de verificación se procesa en index.js, antes de llegar aquí.
+    const identity = await roleService.resolve(phoneDigits);
+    const allowed = identity?.verified === true || identity?.role === 'owner' || identity?.role === 'professional';
+    if (!allowed) {
+      await whatsappService
+        .sendMessage(
+          from,
+          'Para usar ReservaYa por WhatsApp necesitas una cuenta verificada. Regístrate en la web y envíanos aquí el código de verificación que te enviemos.',
+        )
+        .catch(() => {});
+      return;
+    }
+
     const cleanText = String(messageBody ?? '').trim();
 
     let conv = await dbService.getConversation(phoneDigits);
@@ -59,7 +73,6 @@ class Orchestrator {
     }
 
     if (!conv.role) {
-      const identity = await roleService.resolve(phoneDigits);
       const role = identity?.role || 'guest';
       // Si el perfil del usuario (registro web) trae su ciudad y el usuario aún
       // no la ha elegido en el chat, la aplicamos como ciudad base.

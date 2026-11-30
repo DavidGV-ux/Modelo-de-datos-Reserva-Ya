@@ -6,6 +6,7 @@ const whatsappService = require('./Services/whatsappService');
 const orchestrator = require('./Services/orchestrator');
 const dbService = require('./Services/dbService');
 const reservayaApi = require('./Services/reservaYaApi');
+const roleService = require('./Services/roleService');
 const { notifyNewAppointment } = require('./Services/notifyService');
 
 const app = express();
@@ -106,6 +107,8 @@ app.post('/webhook', async (req, res) => {
         },
       );
       if (verifyResp.data?.ok) {
+        // El lookup pudo cachear el número como no verificado antes del código.
+        roleService.invalidate(Utils.phoneDigits(info.from));
         // Enviar mensaje de confirmación al usuario por WhatsApp
         try {
           const phone = info.from;

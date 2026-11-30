@@ -148,6 +148,7 @@ test.beforeEach(() => {
     clearContext: dbService.clearContext,
     sendMessage: whatsappService.sendMessage,
     sendButtons: whatsappService.sendButtons,
+    resolve: roleService.resolve,
     getSlots: reservaYaApi.getSlots,
     getAvailabilityDays: reservaYaApi.getAvailabilityDays,
     createAppointment: reservaYaApi.createAppointment,
@@ -178,6 +179,7 @@ test.beforeEach(() => {
     sent.push({ kind: 'buttons', body, buttons });
     return { ok: true };
   };
+  roleService.resolve = async () => ({ role: 'client', phone: `+${WA}`, verified: true });
   reservaYaApi.getSlots = async () => [];
   reservaYaApi.getAvailabilityDays = async () => [MONDAY, '2026-11-03'];
   reservaYaApi.createAppointment = async (_tenantId, payload) => {
@@ -198,6 +200,7 @@ test.afterEach(() => {
   dbService.clearContext = originals.clearContext;
   whatsappService.sendMessage = originals.sendMessage;
   whatsappService.sendButtons = originals.sendButtons;
+  roleService.resolve = originals.resolve;
   reservaYaApi.getSlots = originals.getSlots;
   reservaYaApi.getAvailabilityDays = originals.getAvailabilityDays;
   reservaYaApi.createAppointment = originals.createAppointment;

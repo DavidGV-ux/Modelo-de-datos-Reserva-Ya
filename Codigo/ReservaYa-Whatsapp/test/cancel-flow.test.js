@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const dbService = require('../Services/dbService');
 const whatsappService = require('../Services/whatsappService');
 const reservaYaApi = require('../Services/reservaYaApi');
+const roleService = require('../Services/roleService');
 const orchestrator = require('../Services/orchestrator');
 
 const WA = '573001112233';
@@ -37,6 +38,7 @@ test.beforeEach(() => {
     upsertConversation: dbService.upsertConversation,
     clearContext: dbService.clearContext,
     sendMessage: whatsappService.sendMessage,
+    resolve: roleService.resolve,
     getDirectory: reservaYaApi.getDirectory,
     getTenantBySlug: reservaYaApi.getTenantBySlug,
     getClientHistory: reservaYaApi.getClientHistory,
@@ -80,6 +82,7 @@ test.beforeEach(() => {
     sent.push(body);
     return { ok: true };
   };
+  roleService.resolve = async () => ({ role: 'client', phone: `+${WA}`, verified: true });
   reservaYaApi.getDirectory = async () => [TENANT];
   reservaYaApi.getTenantBySlug = async () => TENANT;
   reservaYaApi.getClientHistory = async () => [APPOINTMENT];
@@ -96,6 +99,7 @@ test.afterEach(() => {
   dbService.upsertConversation = originals.upsertConversation;
   dbService.clearContext = originals.clearContext;
   whatsappService.sendMessage = originals.sendMessage;
+  roleService.resolve = originals.resolve;
   reservaYaApi.getDirectory = originals.getDirectory;
   reservaYaApi.getTenantBySlug = originals.getTenantBySlug;
   reservaYaApi.getClientHistory = originals.getClientHistory;
