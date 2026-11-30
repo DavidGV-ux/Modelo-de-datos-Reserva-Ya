@@ -57,6 +57,7 @@ export interface Service {
   durationMinutes: number;
   active: boolean;
   version: number;
+  photos?: Array<string | null>;
 }
 
 export interface Professional {

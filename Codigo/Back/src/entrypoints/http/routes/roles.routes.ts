@@ -541,6 +541,45 @@ export function rolesRouter(services: AppServices, verifier: KeycloakVerifier): 
     }),
   );
 
+  router.put(
+    '/owner/:tenantId/services/:serviceId/photos/:slot',
+    requireAuth(verifier),
+    requireTenantHeader,
+    requireTenantMembership(services, ['owner']),
+    asyncRoute(async (req, res) => {
+      const parsed = brandingLogoSchema.safeParse(req.body);
+      if (!parsed.success) throw new ValidationError('invalid photo payload', { issues: parsed.error.issues });
+      const updated = await services.catalog.uploadServicePhoto({
+        tenantId: param(req, 'tenantId'),
+        serviceId: param(req, 'serviceId'),
+        actor: req.principal!.sub,
+        expectedVersion: parsed.data.version,
+        slot: Number(param(req, 'slot')),
+        image: parsed.data.image,
+      });
+      res.json(updated);
+    }),
+  );
+
+  router.delete(
+    '/owner/:tenantId/services/:serviceId/photos/:slot',
+    requireAuth(verifier),
+    requireTenantHeader,
+    requireTenantMembership(services, ['owner']),
+    asyncRoute(async (req, res) => {
+      const version = Number(req.query.version ?? req.body?.version);
+      if (!Number.isInteger(version) || version < 1) throw new ValidationError('version is required');
+      const updated = await services.catalog.removeServicePhoto({
+        tenantId: param(req, 'tenantId'),
+        serviceId: param(req, 'serviceId'),
+        actor: req.principal!.sub,
+        expectedVersion: version,
+        slot: Number(param(req, 'slot')),
+      });
+      res.json(updated);
+    }),
+  );
+
   router.patch(
     '/owner/:tenantId/services/:serviceId',
     requireAuth(verifier),

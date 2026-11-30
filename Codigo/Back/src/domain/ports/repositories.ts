@@ -70,6 +70,16 @@ export interface TenantAssetRepository {
     version: number;
   }): Promise<void>;
   deletePhoto(tenantId: string, professionalId: string): Promise<void>;
+  findServicePhoto(tenantId: string, serviceId: string, slot: number): Promise<TenantLogoAsset | null>;
+  saveServicePhoto(input: {
+    tenantId: string;
+    serviceId: string;
+    slot: number;
+    data: Buffer;
+    contentType: string;
+    version: number;
+  }): Promise<void>;
+  deleteServicePhoto(tenantId: string, serviceId: string, slot: number): Promise<void>;
 }
 
 export interface ServiceRepository {

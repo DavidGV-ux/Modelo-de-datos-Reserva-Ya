@@ -337,6 +337,7 @@
     "service_create_submit": "Crear servicio",
     "service_created": "Servicio creado correctamente.",
     "service_created_hint": "Recuerda crear y agregar el servicio a los profesionales correspondientes.",
+    "service_photos": "Fotos del servicio",
     "booking_details": "Detalles de la reserva",
     "service_error": "No se pudo crear el servicio. Inténtalo de nuevo.",
     "duration": "Duración",

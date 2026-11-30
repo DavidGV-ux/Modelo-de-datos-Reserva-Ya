@@ -10,6 +10,8 @@ export interface Service {
   durationMinutes: number;
   active: boolean;
   version: number;
+  /** Hasta 2 fotos: índice 0 y 1; la ranura vacía se conserva como null. */
+  photos?: Array<string | null>;
 }
 
 export interface WorkInterval {

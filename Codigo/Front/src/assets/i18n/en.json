@@ -337,6 +337,7 @@
     "service_create_submit": "Create service",
     "service_created": "Service created successfully.",
     "service_created_hint": "Remember to add the new service to the corresponding professionals.",
+    "service_photos": "Service photos",
     "booking_details": "Booking details",
     "service_error": "Could not create the service. Try again.",
     "duration": "Duration",

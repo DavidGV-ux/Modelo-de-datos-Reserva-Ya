@@ -102,6 +102,10 @@ export function serviceToDomain(doc: Doc): Service {
     durationMinutes: intToNumber(doc.duration_minutes),
     active: Boolean(doc.active),
     version: intToNumber(doc.version ?? 1),
+    photos: [0, 1].map((slot) => {
+      const value = (Array.isArray(doc.photos) ? doc.photos : [])[slot];
+      return typeof value === 'string' && value ? value : null;
+    }),
   };
 }
 

@@ -274,6 +274,73 @@ export class CatalogUseCases {
     return this.repos.tenantAssets.findPhoto(tenant.tenantId, professionalId);
   }
 
+  async uploadServicePhoto(input: {
+    tenantId: string;
+    serviceId: string;
+    actor: string;
+    expectedVersion: number;
+    slot: number;
+    image: string;
+  }): Promise<Service> {
+    const slot = this.servicePhotoSlot(input.slot);
+    const service = await this.repos.services.findById(input.tenantId, input.serviceId);
+    if (!service) throw new NotFoundError('Service', input.serviceId);
+    const tenant = await this.repos.tenants.findById(input.tenantId);
+    if (!tenant) throw new NotFoundError('Tenant', input.tenantId);
+    const { data, contentType } = parseLogoDataUrl(input.image);
+    const version = Date.now();
+    await this.repos.tenantAssets.saveServicePhoto({
+      tenantId: input.tenantId,
+      serviceId: input.serviceId,
+      slot,
+      data,
+      contentType,
+      version,
+    });
+    const photos = this.servicePhotos(service.photos);
+    photos[slot] = `/public/tenants/${encodeURIComponent(tenant.slug)}/services/${encodeURIComponent(input.serviceId)}/photos/${slot}?v=${version}`;
+    return this.repos.services.update({ ...service, photos }, input.expectedVersion, input.actor);
+  }
+
+  async removeServicePhoto(input: {
+    tenantId: string;
+    serviceId: string;
+    actor: string;
+    expectedVersion: number;
+    slot: number;
+  }): Promise<Service> {
+    const slot = this.servicePhotoSlot(input.slot);
+    const service = await this.repos.services.findById(input.tenantId, input.serviceId);
+    if (!service) throw new NotFoundError('Service', input.serviceId);
+    const photos = this.servicePhotos(service.photos);
+    photos[slot] = null;
+    const updated = await this.repos.services.update(
+      { ...service, photos },
+      input.expectedVersion,
+      input.actor,
+    );
+    await this.repos.tenantAssets.deleteServicePhoto(input.tenantId, input.serviceId, slot);
+    return updated;
+  }
+
+  async getPublicServicePhoto(slug: string, serviceId: string, slot: number): Promise<TenantLogoAsset | null> {
+    const normalizedSlot = this.servicePhotoSlot(slot);
+    const tenant = await this.repos.tenants.findBySlug(slug);
+    if (!tenant) return null;
+    return this.repos.tenantAssets.findServicePhoto(tenant.tenantId, serviceId, normalizedSlot);
+  }
+
+  private servicePhotoSlot(slot: number): 0 | 1 {
+    if (slot !== 0 && slot !== 1) throw new ValidationError('invalid photo slot');
+    return slot;
+  }
+
+  private servicePhotos(photos?: Array<string | null>): Array<string | null> {
+    const result = photos ? [...photos] : [];
+    while (result.length < 2) result.push(null);
+    return result;
+  }
+
   async deleteProfessional(input: {
     tenantId: string;
     id: string;

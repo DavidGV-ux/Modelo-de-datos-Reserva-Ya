@@ -7,6 +7,7 @@ import {
   BackendAppointment,
   mapAppointment,
   mapProfessional,
+  mapService,
   mapTenant,
   TenantMembership,
 } from '../../../core/http/api-mappers';
@@ -427,7 +428,9 @@ export class DashboardService {
     if (environment.useMockBackend) {
       return of(MOCK_SERVICES);
     }
-    return this.api.get<Service[]>(`/owner/${tenantId}/services`, tenantId);
+    return this.api
+      .get<Service[]>(`/owner/${tenantId}/services`, tenantId)
+      .pipe(map((list) => list.map(mapService)));
   }
 
   ownerAppointments(tenantId: string, from?: string, to?: string): Observable<OwnerAppointmentsResult> {
@@ -612,7 +615,45 @@ export class DashboardService {
       };
       return of(service);
     }
-    return this.api.post<Service>(`/owner/${tenantId}/services`, payload, tenantId);
+    return this.api
+      .post<Service>(`/owner/${tenantId}/services`, payload, tenantId)
+      .pipe(map(mapService));
+  }
+
+  uploadServicePhoto(
+    tenantId: string,
+    serviceId: string,
+    version: number,
+    slot: number,
+    image: string,
+  ): Observable<Service> {
+    if (environment.useMockBackend) {
+      return of({ ...MOCK_SERVICES[0], version: version + 1 } as Service);
+    }
+    return this.api
+      .put<Service>(
+        `/owner/${tenantId}/services/${serviceId}/photos/${slot}`,
+        { version, image },
+        tenantId,
+      )
+      .pipe(map(mapService));
+  }
+
+  removeServicePhoto(
+    tenantId: string,
+    serviceId: string,
+    version: number,
+    slot: number,
+  ): Observable<Service> {
+    if (environment.useMockBackend) {
+      return of({ ...MOCK_SERVICES[0], version: version + 1 } as Service);
+    }
+    return this.api
+      .delete<Service>(
+        `/owner/${tenantId}/services/${serviceId}/photos/${slot}?version=${version}`,
+        tenantId,
+      )
+      .pipe(map(mapService));
   }
 
   clientAppointments(tenantId: string): Observable<Appointment[]> {
