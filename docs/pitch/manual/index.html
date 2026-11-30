@@ -137,13 +137,30 @@
   dialog button { position: absolute; top: 8px; right: 8px; border: 0; border-radius: 50%; width: 34px; height: 34px; background: #fff; font-size: 18px; }
 
   @media (max-width: 980px) {
-    .sidebar { position: static; width: 100%; bottom: auto; top: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 16px 8px; }
+    .sidebar { position: static; width: 100%; bottom: auto; top: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 84px 16px 8px; }
     .main { margin-left: 0; }
-    .manual { padding: 92px 20px 120px; }
+    .manual { padding: 32px 20px 120px; }
+    .manual-section { scroll-margin-top: 84px; }
   }
   @media (max-width: 640px) {
+    .topbar { flex-wrap: wrap; gap: 8px; padding: 10px 12px; }
+    .brand small { display: none; }
+    .controls { width: 100%; justify-content: space-between; }
+    .controls button { padding: 6px 11px; font-size: 12px; }
+    .counter { min-width: 56px; }
+    .sidebar { padding: 104px 12px 8px; }
+    .sidebar h4 { width: 100%; margin: 0 0 4px; }
+    .sidebar nav { display: flex; flex-wrap: wrap; gap: 4px; }
+    .sidebar a { padding: 7px 10px; font-size: 13px; }
+    .manual { padding: 24px 14px 100px; }
+    .manual-section { scroll-margin-top: 104px; }
     .two, .three, .four, .shots.two, .shots.three, .shots.four, .split { grid-template-columns: 1fr; }
+    .card { padding: 14px; }
+    .shot img, .shots.three .shot img, .shots.four .shot img { height: auto; object-fit: contain; }
     .flow-step { flex-basis: 100%; }
+    .nav-buttons { flex-wrap: wrap; }
+    .nav-buttons button { flex: 1 1 140px; }
+    .manual-footer { margin: 40px 14px; overflow-wrap: anywhere; }
   }
 </style>
 </head>
@@ -256,10 +273,6 @@
           <article class="card"><span class="num">FLUJO</span><h3>Solicitar → restablecer → entrar</h3><p>El usuario indica el correo, recibe el enlace/OTP y define una nueva contraseña con las políticas de seguridad.</p></article>
           <article class="card"><span class="num">SEGURIDAD</span><h3>La contraseña no pasa por el servidor del negocio</h3><p>Se gestiona de forma segura y luego se vuelve a entrar con la nueva.</p></article>
         </div>
-        <figure class="shot" style="margin-top: 16px;">
-          <img src="../assets/pitch-13-whatsapp-recovery.svg" alt="Chat de WhatsApp: recuperación de contraseña" />
-          <figcaption><b>WhatsApp</b> · recuperación de contraseña · captura simulada</figcaption>
-        </figure>
         <div class="note">El medio se configura según la preferencia del negocio.</div>
       </section>
 
