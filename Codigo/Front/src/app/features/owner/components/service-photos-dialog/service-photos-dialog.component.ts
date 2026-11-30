@@ -134,14 +134,22 @@ export class ServicePhotosDialog implements OnDestroy {
     const picked = Array.from((event.target as HTMLInputElement).files ?? []).slice(0, 2);
     input.value = '';
     if (!picked.length) return;
-    picked.forEach((file, index) => {
-      if (this.objectUrls[index]) URL.revokeObjectURL(this.objectUrls[index] as string);
+    const emptySlot = this.previews().findIndex((url) => !url);
+    const targets = picked.length === 2 || emptySlot < 0 ? [0, 1].slice(0, picked.length) : [emptySlot];
+    picked.forEach((file, position) => {
+      const slot = targets[position];
+      if (this.objectUrls[slot]) URL.revokeObjectURL(this.objectUrls[slot] as string);
       const url = URL.createObjectURL(file);
-      this.objectUrls[index] = url;
-      this.previews.update((list) => list.map((value, slot) => (slot === index ? url : value)));
-      this.removed.update((list) => list.filter((slot) => slot !== index));
+      this.objectUrls[slot] = url;
+      this.previews.update((list) => list.map((value, index) => (index === slot ? url : value)));
+      this.removed.update((list) => list.filter((value) => value !== slot));
     });
-    this.files.update((list) => list.map((value, index) => picked[index] ?? null));
+    this.files.update((list) =>
+      list.map((value, slot) => {
+        const position = targets.indexOf(slot);
+        return position >= 0 ? picked[position] : value;
+      }),
+    );
   }
 
   protected clear(slot: number): void {
