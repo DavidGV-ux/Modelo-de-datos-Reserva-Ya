@@ -5,7 +5,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
-import { BookingService } from '../../../../features/public-portal/services/booking.service';
 import { ApiService } from '../../../../core/http/api.service';
 import { BackendTenant, TenantMembership } from '../../../../core/http/api-mappers';
 import { Appointment } from '../../../../shared/models/domain.model';
@@ -73,11 +72,6 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
             </div>
             <div class="appointment__side">
               <strong>{{ appointment.serviceSnapshot.price | appMoney: appointment.serviceSnapshot.currency }}</strong>
-              @if (canCancel(appointment)) {
-                <button mat-stroked-button color="warn" (click)="cancel(appointment)">
-                  {{ 'dashboard.cancel' | translate }}
-                </button>
-              }
               @if (canRequestRefund(appointment)) {
                 <button mat-stroked-button (click)="openForm(appointment)">
                   {{ 'refunds.request' | translate }}
@@ -205,7 +199,6 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 })
 export class ClientMyAppointmentsPage implements OnInit {
   private readonly dashboard = inject(DashboardService);
-  private readonly booking = inject(BookingService);
   private readonly api = inject(ApiService);
   private readonly memberships = signal<TenantMembership[]>([]);
   private readonly windows = signal<Record<string, number>>({});
@@ -245,16 +238,9 @@ export class ClientMyAppointmentsPage implements OnInit {
     this.windows.update((w) => ({ ...w, [tenantId]: hours ?? 24 }));
   }
 
-  private reload(notify = false): void {
+  private reload(): void {
     this.dashboard.allAppointments().subscribe({
-      next: (list) => {
-        this.appointments.set(list);
-        if (notify) {
-          void this.translate
-            .get('dashboard.cancelled_ok')
-            .subscribe((msg) => this.snackbar.open(msg, 'OK', { panelClass: 'app-ok' }));
-        }
-      },
+      next: (list) => this.appointments.set(list),
       error: () => this.appointments.set([]),
     });
   }
@@ -294,10 +280,6 @@ export class ClientMyAppointmentsPage implements OnInit {
 
   private windowHours(tenantId: string): number {
     return this.windows()[tenantId] ?? 24;
-  }
-
-  protected cancel(appointment: Appointment): void {
-    this.booking.cancel(appointment, 'client').subscribe(() => this.reload(true));
   }
 
   protected openForm(appointment: Appointment): void {
