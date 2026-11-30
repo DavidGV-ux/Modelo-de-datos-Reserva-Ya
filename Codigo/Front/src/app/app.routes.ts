@@ -76,6 +76,14 @@ export const routes: Routes = [
     component: DashboardLayout,
     children: [
       {
+        path: 'invitaciones',
+        canActivate: [requireAuth()],
+        loadComponent: () =>
+          import('./features/account/pages/invitations/invitations.page').then(
+            (m) => m.InvitationsPage,
+          ),
+      },
+      {
         path: '',
         pathMatch: 'full',
         loadComponent: () =>

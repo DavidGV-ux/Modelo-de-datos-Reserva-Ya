@@ -31,15 +31,41 @@ export interface InviteProfessionalDialogData {
     WeeklyScheduleEditor,
   ],
   template: `
-    <h2 mat-dialog-title>{{ 'owner.invite_title' | translate }}</h2>
+    @if (temporaryPassword()) {
+      <h2 mat-dialog-title>{{ 'owner.invite_done_title' | translate }}</h2>
+      <mat-dialog-content class="invite">
+        <p>{{ 'owner.invite_done_text' | translate }}</p>
+        <div class="invite__secret">
+          <code>{{ temporaryPassword() }}</code>
+          <button mat-stroked-button type="button" (click)="copyPassword()">
+            {{ (copied() ? 'owner.invite_copied' : 'owner.invite_copy') | translate }}
+          </button>
+        </div>
+        <p class="invite__note">{{ 'owner.invite_warning' | translate }}</p>
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-flat-button mat-dialog-close type="button">
+          {{ 'common.close' | translate }}
+        </button>
+      </mat-dialog-actions>
+    } @else {
     <form [formGroup]="form" (submit)="submit()">
+      <h2 mat-dialog-title>{{ 'owner.invite_title' | translate }}</h2>
       <mat-dialog-content class="invite">
         <p class="invite__note">{{ 'owner.invite_note' | translate }}</p>
 
         <mat-form-field appearance="outline">
-          <mat-label>{{ 'owner.invite_name_label' | translate }}</mat-label>
+          <mat-label>{{ 'auth.register.first_name_label' | translate }}</mat-label>
           <input matInput formControlName="name" />
           @if (form.controls.name.hasError('noDigits')) {
+            <mat-error>{{ 'owner.name_no_digits' | translate }}</mat-error>
+          }
+        </mat-form-field>
+
+        <mat-form-field appearance="outline">
+          <mat-label>{{ 'auth.register.last_name_label' | translate }}</mat-label>
+          <input matInput formControlName="lastName" />
+          @if (form.controls.lastName.hasError('noDigits')) {
             <mat-error>{{ 'owner.name_no_digits' | translate }}</mat-error>
           }
         </mat-form-field>
@@ -84,6 +110,7 @@ export interface InviteProfessionalDialogData {
         </button>
       </mat-dialog-actions>
     </form>
+    }
   `,
   styles: `
     .invite {
@@ -102,6 +129,19 @@ export interface InviteProfessionalDialogData {
       margin: 16px 0 0;
       font-weight: 600;
     }
+    .invite__secret {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 12px;
+      border: 1px solid var(--mat-sys-outline-variant);
+      border-radius: 8px;
+    }
+    .invite__secret code {
+      font-size: 16px;
+      user-select: all;
+    }
     @media (max-width: 520px) {
       .invite {
         min-width: 0;
@@ -114,9 +154,14 @@ export interface InviteProfessionalDialogData {
 export class InviteProfessionalDialog {
   protected readonly submitting = signal(false);
   protected readonly scheduleInvalid = signal(false);
+  protected readonly temporaryPassword = signal<string | null>(null);
+  protected readonly copied = signal(false);
 
   protected readonly form = new FormGroup({
     name: new FormControl('', {
+      validators: [Validators.required, Validators.minLength(2), noDigitsValidator],
+    }),
+    lastName: new FormControl('', {
       validators: [Validators.required, Validators.minLength(2), noDigitsValidator],
     }),
     email: new FormControl('', {
@@ -149,28 +194,40 @@ export class InviteProfessionalDialog {
     this.scheduleInvalid.set(!valid);
   }
 
+  protected async copyPassword(): Promise<void> {
+    const password = this.temporaryPassword();
+    if (!password || !navigator.clipboard) return;
+    await navigator.clipboard.writeText(password);
+    this.copied.set(true);
+  }
+
   submit(): void {
     if (this.form.invalid || this.scheduleInvalid()) return;
     const v = this.form.value;
-    if (!v.name || !v.email || !v.serviceIds?.length) return;
+    if (!v.name || !v.lastName || !v.email || !v.serviceIds?.length) return;
 
     this.submitting.set(true);
     this.platform
       .inviteProfessional(this.data.tenantId, {
         name: v.name,
+        lastName: v.lastName,
         email: v.email,
         title: v.title || undefined,
         serviceIds: v.serviceIds,
         weeklySchedule: this.schedule ?? undefined,
       })
       .subscribe({
-        next: async () => {
+        next: async (result) => {
           this.submitting.set(false);
+          if (result.temporaryPassword) {
+            this.temporaryPassword.set(result.temporaryPassword);
+            return;
+          }
           this.dialogRef.close(true);
           const { default: Swal } = await import('sweetalert2');
           await Swal.fire({
             icon: 'success',
-            title: this.translate.instant('owner.invite_done'),
+            title: this.translate.instant('owner.invite_done_inbox'),
             confirmButtonText: this.translate.instant('common.close'),
             customClass: { popup: 'ry-swal' },
           });
