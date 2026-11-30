@@ -1,0 +1,550 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReservaYa · Manual de Usuario</title>
+<style>
+  :root {
+    --ink: #0b2b24;
+    --muted: #58736b;
+    --green: #0f9f6e;
+    --green-dark: #087654;
+    --cyan: #0aa5b5;
+    --bg: #f3f8f5;
+    --card: #ffffff;
+    --line: #d9e9e2;
+    --soft: #eaf5ef;
+    --shadow: 0 18px 48px rgba(11, 43, 36, .09);
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, rgba(10, 165, 181, .10), transparent 34%),
+      radial-gradient(circle at 88% 92%, rgba(15, 159, 110, .12), transparent 38%),
+      var(--bg);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.55;
+  }
+  button { font: inherit; cursor: pointer; }
+  h1, h2, h3, p { margin-top: 0; }
+  h1 { font-size: 42px; letter-spacing: -.045em; line-height: 1.02; margin-bottom: 16px; }
+  h2 { font-size: clamp(1.9rem, 3.6vw, 2.9rem); line-height: 1.12; letter-spacing: -.035em; margin-bottom: 14px; }
+  h3 { font-size: 17px; letter-spacing: -.01em; margin-bottom: 8px; }
+  p { margin-bottom: 10px; }
+
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(11, 43, 36, .07); z-index: 60; }
+  .progress span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width .25s ease; }
+  .topbar {
+    position: fixed; top: 4px; left: 0; right: 0; z-index: 50;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px clamp(16px, 4vw, 48px);
+    background: linear-gradient(to bottom, rgba(243, 248, 245, .95), rgba(243, 248, 245, 0));
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; font-size: 18px; }
+  .brand small { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--green), var(--cyan)); box-shadow: 0 0 0 5px rgba(15, 159, 110, .12); }
+  .controls { display: flex; align-items: center; gap: 8px; }
+  .controls button {
+    border: 1px solid var(--line); background: rgba(255, 255, 255, .86); color: var(--ink);
+    border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 650;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .controls button:hover { border-color: var(--green); background: #fff; transform: translateY(-1px); }
+  .controls button:focus-visible, .shot img:focus-visible { outline: 3px solid rgba(10, 165, 181, .45); outline-offset: 3px; }
+  .counter { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 68px; text-align: center; }
+
+  .layout { display: flex; }
+  .sidebar {
+    position: fixed; top: 0; bottom: 0; left: 0; width: 300px; z-index: 20;
+    overflow-y: auto; padding: 92px 18px 60px;
+    border-right: 1px solid var(--line); background: rgba(255, 255, 255, .65); backdrop-filter: blur(8px);
+  }
+  .sidebar h4 { margin: 18px 0 8px; font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .sidebar a {
+    display: block; padding: 9px 12px; border-radius: 10px; color: var(--muted);
+    font-weight: 650; font-size: 14px; text-decoration: none; margin-bottom: 2px;
+  }
+  .sidebar a:hover { background: var(--soft); color: var(--ink); }
+  .sidebar a.active { background: var(--soft); color: var(--green-dark); }
+  .sidebar a .n { color: var(--cyan); font-weight: 800; margin-right: 6px; }
+
+  .main { flex: 1; margin-left: 300px; min-width: 0; }
+
+  .manual { max-width: 1040px; margin: 0 auto; padding: 96px 32px 160px; }
+  .manual-section { padding: 26px 0 8px; scroll-margin-top: 80px; }
+  .manual-section h2 { margin-bottom: 10px; }
+  .manual-section .kicker { display: flex; align-items: center; gap: 12px; color: var(--green-dark); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 12px; }
+  .manual-section .voice { background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 10px; letter-spacing: .08em; font-size: 10px; }
+  .lead { font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.55; color: var(--muted); max-width: 900px; }
+  .punch { font-size: clamp(1.05rem, 2.3vw, 1.55rem); line-height: 1.35; font-weight: 750; letter-spacing: -.02em; margin-top: 18px; max-width: 1000px; }
+  .accent { color: var(--green-dark); }
+  .source { font-size: 11px; color: var(--muted); margin-top: 14px; line-height: 1.4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+  .chip { border: 1px solid var(--line); background: rgba(255, 255, 255, .72); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 650; color: var(--muted); }
+
+  .grid { display: grid; gap: 14px; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+  .card p { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
+  .card .num { color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: .12em; display: block; margin-bottom: 12px; }
+  .big { font-size: clamp(2rem, 4.6vw, 3.4rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; color: var(--green-dark); margin-bottom: 8px; }
+  .stat-card p { font-size: 13px; }
+
+  .shots { display: grid; gap: 12px; }
+  .shots.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shots.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shots.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shot { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-shadow: var(--shadow); overflow: hidden; }
+  .shot img { display: block; width: 100%; height: clamp(180px, 38vh, 410px); object-fit: cover; object-position: top center; border-radius: 10px; cursor: zoom-in; background: #fff; }
+  .shots.three .shot img { height: clamp(150px, 28vh, 280px); }
+  .shots.four .shot img { height: clamp(145px, 23vh, 235px); }
+  .shot figcaption { padding: 10px 6px 4px; font-size: 12px; color: var(--muted); font-weight: 650; }
+  .shot figcaption b { color: var(--ink); }
+
+  .flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .flow-step { flex: 1 1 170px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+  .flow-step strong { display: block; font-size: 14px; margin-bottom: 5px; }
+  .flow-step span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .arrow { align-self: center; color: var(--green); font-size: 20px; font-weight: 800; }
+
+  .quote { border-left: 5px solid var(--green); padding: 8px 0 8px 22px; font-size: clamp(1.4rem, 3.2vw, 2.2rem); line-height: 1.24; letter-spacing: -.035em; font-weight: 760; max-width: 1000px; }
+  .split { display: grid; grid-template-columns: 1.05fr .95fr; gap: 18px; align-items: center; }
+
+  .note { margin-top: 18px; padding: 12px 16px; border-radius: 12px; background: var(--soft); color: var(--green-dark); font-size: 13px; line-height: 1.5; }
+  .note b { color: var(--ink); }
+
+  table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; font-size: 14px; }
+  th, td { text-align: left; padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { background: var(--soft); color: var(--green-dark); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; }
+  tr:last-child td { border-bottom: 0; }
+
+  .nav-buttons { display: flex; justify-content: space-between; gap: 12px; margin-top: 40px; }
+  .nav-buttons button { border: 1px solid var(--line); background: var(--card); border-radius: 12px; padding: 12px 18px; font-weight: 700; font-size: 14px; color: var(--ink); box-shadow: var(--shadow); }
+  .nav-buttons button:hover { border-color: var(--green); }
+  .nav-buttons button:disabled { opacity: .4; cursor: default; transform: none; }
+
+  .manual-footer { margin: 60px auto 0; max-width: 1040px; padding: 18px 20px; border-radius: 14px; background: var(--soft); color: var(--green-dark); font-size: 13px; }
+
+  dialog { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 94vh; }
+  dialog::backdrop { background: rgba(5, 24, 19, .86); }
+  dialog img { display: block; max-width: 92vw; max-height: 86vh; border-radius: 12px; box-shadow: 0 24px 80px rgba(0, 0, 0, .45); }
+  dialog button { position: absolute; top: 8px; right: 8px; border: 0; border-radius: 50%; width: 34px; height: 34px; background: #fff; font-size: 18px; }
+
+  @media (max-width: 980px) {
+    .sidebar { position: static; width: 100%; bottom: auto; top: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 16px 16px 8px; }
+    .main { margin-left: 0; }
+    .manual { padding: 92px 20px 120px; }
+  }
+  @media (max-width: 640px) {
+    .two, .three, .four, .shots.two, .shots.three, .shots.four, .split { grid-template-columns: 1fr; }
+    .flow-step { flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress" aria-hidden="true"><span id="bar"></span></div>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> ReservaYa <small>manual de usuario · 2026</small></div>
+  <div class="controls" role="navigation" aria-label="Navegación del manual">
+    <button id="top" type="button">Inicio</button>
+    <button id="prevSec" type="button" aria-label="Sección anterior">←</button>
+    <span class="counter" id="counter">01 / 15</span>
+    <button id="nextSec" type="button" aria-label="Sección siguiente">→</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar" aria-label="Secciones del manual">
+    <h4>Manual</h4>
+    <nav id="sectionNav">
+      <a href="#registro"><span class="n">01</span>Registro</a>
+      <a href="#inicio-sesion"><span class="n">02</span>Inicio de sesión</a>
+      <a href="#recuperar-contraseña"><span class="n">03</span>Recuperar contraseña</a>
+      <a href="#crear-negocio"><span class="n">04</span>Crear negocio</a>
+      <a href="#panel-profesional"><span class="n">05</span>Panel profesional</a>
+      <a href="#panel-negocio"><span class="n">06</span>Panel negocio</a>
+      <a href="#cuentas-negocio"><span class="n">07</span>Cuentas del negocio</a>
+      <a href="#servicios"><span class="n">08</span>Servicios</a>
+      <a href="#profesionales"><span class="n">09</span>Profesionales</a>
+      <a href="#citas-cliente"><span class="n">10</span>Mis citas (cliente)</a>
+      <a href="#cancelacion"><span class="n">11</span>Cancelación</a>
+      <a href="#pago"><span class="n">12</span>Pago</a>
+      <a href="#reembolso"><span class="n">13</span>Reembolso</a>
+      <a href="#solicitud-estudio"><span class="n">14</span>Solicitud de estudio</a>
+      <a href="#personalizacion"><span class="n">15</span>Personalización del negocio</a>
+    </nav>
+  </aside>
+
+  <main class="main">
+    <div class="manual">
+
+      <section class="manual-section" id="registro">
+        <div class="kicker">01 · Registro <span class="voice">Antes de reservar</span></div>
+        <h2>La cuenta que da dueño a la cita</h2>
+        <p class="lead">Antes de ver horarios y pagar el anticipo, el cliente crea una cuenta o inicia sesión. Eso le da un dueño a la cita: donde revisa su historial, confirma el pago y recibe la notificación.</p>
+        <div class="grid two">
+          <article class="card">
+            <span class="num">PASO · CAPTURA REAL</span>
+            <h3>El aviso de cuenta</h3>
+            <p>Antes de abrir una reserva, ReservaYa revisa que la persona exista en el negocio. Sin cuenta no hay cita.</p>
+            <figure class="shot">
+              <img src="../assets/pitch-05-reserva-gate.png" alt="Aviso que pide cuenta antes de reservar" />
+              <figcaption><b>Cuenta</b> · la cita tiene dueño · captura real</figcaption>
+            </figure>
+          </article>
+          <article class="card">
+            <span class="num">PASO · CAPTURA REAL</span>
+            <h3>Alta en el formulario</h3>
+            <p>Nombre y apellidos separados, correo, teléfono, contraseña y consentimiento. Se revisa antes de enviar: formato y seguridad.</p>
+            <div class="shots two">
+              <figure class="shot">
+                <img src="../assets/pitch-06-registro.png" alt="Formulario de creación de cuenta" />
+                <figcaption><b>Registro</b> · captura real</figcaption>
+              </figure>
+              <figure class="shot">
+                <img src="../assets/pitch-08-qa-password.jpg" alt="Validación que rechaza una contraseña débil" />
+                <figcaption><b>Seguridad</b> · contraseña débil rechazada · captura real</figcaption>
+              </figure>
+            </div>
+          </article>
+        </div>
+        <div class="flow">
+          <div class="flow-step"><strong>01 · Crear cuenta</strong><span>Nombre, apellidos, correo, teléfono y contraseña.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>02 · Validar</strong><span>Formato y seguridad antes de enviar.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>03 · Verificar</strong><span>Verificación por correo/WhatsApp.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>04 · Reservar</strong><span>Continuar la reserva con cuenta lista.</span></div>
+        </div>
+        <div class="note"><b>Dato real:</b> la cuenta ya sabe a qué negocio pertenece; la persona no elige otro desde la reserva.</div>
+      </section>
+
+      <section class="manual-section" id="inicio-sesion">
+        <div class="kicker">02 · Inicio de sesión <span class="voice">Acceso</span></div>
+        <h2>Entrar para gestionar la cita</h2>
+        <p class="lead">El acceso usa el correo y la contraseña que registró. Después de entrar, ReservaYa le devuelve a la página desde la que quería continuar.</p>
+        <div class="shots two">
+          <figure class="shot">
+            <img src="../assets/pitch-01-plataforma.png" alt="Pantalla principal de ReservaYa" />
+            <figcaption><b>Acceso</b> · captura real</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/pitch-09-qa-xss.jpg" alt="Validación que rechaza un nombre con script" />
+            <figcaption><b>Validación</b> · texto con script rechazado · captura real</figcaption>
+          </figure>
+        </div>
+        <div class="grid two" style="margin-top: 16px;">
+          <article class="card"><span class="num">QUÉ VALIDA</span><h3>La cuenta</h3><p>Tipos de cuenta (administrador, dueño, profesional, cliente) y el negocio al que pertenece.</p></article>
+          <article class="card"><span class="num">QUÉ SIGUE</span><h3>El regreso</h3><p>Después de entrar, el usuario vuelve a la reserva o al panel que intentaba abrir.</p></article>
+        </div>
+        <div class="note">Las contraseñas se revisan antes de enviarse y se guardan de forma segura.</div>
+      </section>
+
+      <section class="manual-section" id="recuperar-contraseña">
+        <div class="kicker">03 · Recuperar contraseña <span class="voice">Acceso</span></div>
+        <h2>¿Se le olvidó la contraseña?</h2>
+        <p class="lead">El acceso incluye recuperar la contraseña: el usuario pide el restablecimiento y define una nueva contraseña con las reglas de seguridad.</p>
+        <div class="grid two">
+          <article class="card"><span class="num">FLUJO</span><h3>Solicitar → restablecer → entrar</h3><p>El usuario indica el correo, recibe el enlace/OTP y define una nueva contraseña con las políticas de seguridad.</p></article>
+          <article class="card"><span class="num">SEGURIDAD</span><h3>La contraseña no pasa por el servidor del negocio</h3><p>Se gestiona de forma segura y luego se vuelve a entrar con la nueva.</p></article>
+        </div>
+        <figure class="shot" style="margin-top: 16px;">
+          <img src="../assets/pitch-13-whatsapp-recovery.svg" alt="Chat de WhatsApp: recuperación de contraseña" />
+          <figcaption><b>WhatsApp</b> · recuperación de contraseña · captura simulada</figcaption>
+        </figure>
+        <div class="note">El medio se configura según la preferencia del negocio.</div>
+      </section>
+
+      <section class="manual-section" id="crear-negocio">
+        <div class="kicker">04 · Crear negocio <span class="voice">Negocios</span></div>
+        <h2>Darle vida a un nuevo negocio</h2>
+        <p class="lead">Un negocio se crea con alta automática: se registra el negocio, se vincula al usuario que lo creó como administrador, y luego se carga el catálogo: servicios, profesionales y horarios.</p>
+        <div class="shots two">
+          <figure class="shot">
+            <img src="../assets/pitch-02-directorio.png" alt="Directorio público de negocios" />
+            <figcaption><b>Directorio</b> · captura real</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/pitch-03-tenant-home.png" alt="Página pública del negocio Barbería Estilo Sogamoso" />
+            <figcaption><b>Negocio</b> · su página, su marca · captura real</figcaption>
+          </figure>
+        </div>
+        <div class="note">Cada negocio tiene su propio espacio: aislamiento de datos, moneda, idioma y zona horaria.</div>
+      </section>
+
+      <section class="manual-section" id="panel-profesional">
+        <div class="kicker">05 · Panel profesional <span class="voice">Profesionales</span></div>
+        <h2>El profesional gestiona su agenda</h2>
+        <p class="lead">El profesional ve su agenda y la disponibilidad de sus servicios asignados. Las franjas se reservan por fracciones de 30 minutos y el profesional confirma o gestiona los horarios.</p>
+        <div class="shots two">
+          <figure class="shot">
+            <img src="../assets/pitch-10-slots-disponibles.png" alt="Selector de horarios con huecos ocupados que no se ofrecen" />
+            <figcaption><b>Disponibilidad</b> · captura real</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/pitch-04-servicios.png" alt="Catálogo de servicios del negocio" />
+            <figcaption><b>Catálogo</b> · captura real</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="manual-section" id="panel-negocio">
+        <div class="kicker">06 · Panel negocio <span class="voice">Dueños</span></div>
+        <h2>El dueño administra el negocio</h2>
+        <p class="lead">El dueño administra el panel del negocio: overview, servicios, profesionales e invitados, historial de citas y reportes de ingresos.</p>
+        <div class="grid two">
+          <article class="card"><span class="num">OVERVIEW</span><h3>Una sola vista</h3><p>Indicadores del negocio: citas, ingresos y estado de la agenda.</p></article>
+          <article class="card"><span class="num">CATÁLOGO</span><h3>Servicios y profesionales</h3><p>Alta, edición y baja del catálogo con precios y duraciones.</p></article>
+        </div>
+        <div class="note">El profesional vinculado al negocio también puede operar su propia agenda desde su panel.</div>
+      </section>
+
+      <section class="manual-section" id="cuentas-negocio">
+        <div class="kicker">07 · Cuentas del negocio <span class="voice">Clientes</span></div>
+        <h2>Cómo ve el negocio a sus cuentas</h2>
+        <p class="lead">Como negocio o profesional, usted visualiza las cuentas de los clientes vinculados al negocio: citas agendadas, estados (confirmada, pendiente de pago, completada, no asistió), anticipos y pagos.</p>
+        <div class="grid two">
+          <article class="card"><span class="num">CITA</span><h3>Cada cita tiene cliente</h3><p>Nombre, teléfono y estado; el pago de anticipo queda asociado a la cita.</p></article>
+          <article class="card"><span class="num">PAGO</span><h3>Anticipo por cita</h3><p>Solo citas con anticipo aprobado se marcan como completadas; las pendientes de pago se gestionan.</p></article>
+        </div>
+        <div class="note">El control de anticipos y la liberación de horarios se hace desde el servidor.</div>
+      </section>
+
+      <section class="manual-section" id="servicios">
+        <div class="kicker">08 · Servicios <span class="voice">Catálogo</span></div>
+        <h2>Crear y gestionar servicios</h2>
+        <p class="lead">El catálogo define los servicios que ofrecen los profesionales: nombre, descripción, precio (COP), duración y porcentaje de anticipo.</p>
+        <div class="shots two">
+          <figure class="shot">
+            <img src="../assets/pitch-04-servicios.png" alt="Catálogo de servicios del negocio" />
+            <figcaption><b>Catálogo</b> · captura real</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/pitch-11-api-booked.png" alt="Respuesta real de la API con horarios marcados como booked" />
+            <figcaption><b>API</b> · horarios marcados como ocupados · captura real</figcaption>
+          </figure>
+        </div>
+        <div class="grid two" style="margin-top: 16px;">
+          <article class="card"><span class="num">PARA EL NEGOCIO</span><h3>Alta y control</h3><p>Precio, duración y anticipo se configuran por servicio y por negocio.</p></article>
+          <article class="card"><span class="num">PARA EL CLIENTE</span><h3>Reserva simple</h3><p>El cliente elige el servicio y el profesional; el sistema verifica disponibilidad.</p></article>
+        </div>
+      </section>
+
+      <section class="manual-section" id="profesionales">
+        <div class="kicker">09 · Profesionales <span class="voice">Equipo</span></div>
+        <h2>Profesionales del negocio</h2>
+        <p class="lead">Se crean los profesionales con nombre, título y los servicios que ofrecen, más su horario semanal de atención.</p>
+        <div class="shots two">
+          <figure class="shot">
+            <img src="../assets/pitch-04-servicios.png" alt="Catálogo de servicios del negocio" />
+            <figcaption><b>Profesionales</b> · captura real</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/pitch-10-slots-disponibles.png" alt="Selector de horarios con huecos ocupados que no se ofrecen" />
+            <figcaption><b>Agenda</b> · captura real</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section class="manual-section" id="citas-cliente">
+        <div class="kicker">10 · Mis citas <span class="voice">Cliente</span></div>
+        <h2>El panel del cliente: sus citas</h2>
+        <p class="lead">El cliente autenticado (su cuenta) consulta su historial de citas: estados, anticipo, profesional y servicio.</p>
+        <div class="shots two">
+          <figure class="shot">
+            <img src="../assets/pitch-07-reserva-wizard.png" alt="Asistente de reserva con servicio, horario, datos y pago" />
+            <figcaption><b>Reserva</b> · captura real</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/pitch-05-reserva-gate.png" alt="Aviso que pide cuenta antes de reservar" />
+            <figcaption><b>Cuenta</b> · captura real</figcaption>
+          </figure>
+        </div>
+        <div class="grid two" style="margin-top: 16px;">
+          <article class="card"><span class="num">ESTADOS</span><h3>Flujo de la cita</h3><p>Pendiente de pago → confirmada → completada / no asistió.</p></article>
+          <article class="card"><span class="num">REGLAS</span><h3>Anticipo</h3><p>Las citas requieren anticipo configurable; si no se paga, expira y libera el slot.</p></article>
+        </div>
+      </section>
+
+      <section class="manual-section" id="cancelacion">
+        <div class="kicker">11 · Cancelación <span class="voice">Citas</span></div>
+        <h2>Cancelar una cita</h2>
+        <p class="lead">El cliente puede cancelar una cita desde su historial cuando está dentro de la tolerancia configurada para el negocio (por ejemplo 24 h en Barber Estilo, 12 h en Clínica Vida).</p>
+        <div class="flow">
+          <div class="flow-step"><strong>01 · Solicitar</strong><span>El cliente cancela desde “Mis citas”.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>02 · Verificar</strong><span>Está dentro de la tolerancia del negocio.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>03 · Liberar</strong><span>La cita se cancela y el slot vuelve a estar disponible.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>04 · Reembolsar</strong><span>Si había anticipo pagado, se procesa el reembolso.</span></div>
+        </div>
+        <div class="note">Cada negocio define su propia tolerancia para cancelar.</div>
+      </section>
+
+      <section class="manual-section" id="pago">
+        <div class="kicker">12 · Pago <span class="voice">Anticipo</span></div>
+        <h2>Anticipo y confirmación</h2>
+        <p class="lead">Para confirmar la cita el cliente paga el anticipo (porcentaje configurable del servicio: 30 % en Barber Estilo, 0 en Clínica Vida). El anticipo se vincula a la cita y al confirmarse, el profesional recibe la notificación.</p>
+        <div class="flow">
+          <div class="flow-step"><strong>01 · Sesión</strong><span>Se crea la sesión de pago.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>02 · Pago</strong><span>El cliente paga desde la reserva.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>03 · Confirmar</strong><span>La pasarela confirma el pago → cita confirmada.</span></div>
+          <div class="arrow">→</div>
+          <div class="flow-step"><strong>04 · Liberar</strong><span>Si el pago no llega a tiempo, se libera el horario.</span></div>
+        </div>
+        <div class="note">En esta etapa el pago se prueba con una pasarela de pruebas; la cita expira si no se confirma.</div>
+      </section>
+
+      <section class="manual-section" id="reembolso">
+        <div class="kicker">13 · Reembolso <span class="voice">Pagos</span></div>
+        <h2>Reembolso por cancelación</h2>
+        <p class="lead">Si la cita se cancela dentro de la tolerancia y había anticipo pagado, el sistema genera el reembolso al cliente: con una referencia que termina en <b>-R</b>.</p>
+        <div class="grid two">
+          <article class="card"><span class="num">CONDICIÓN</span><h3>Cancelación válida</h3><p>Dentro de la tolerancia configurada para el negocio.</p></article>
+          <article class="card"><span class="num">ACCIÓN</span><h3>Devolución al banco</h3><p>Se registra el reembolso y se notifica al cliente.</p></article>
+        </div>
+      </section>
+
+      <section class="manual-section" id="solicitud-estudio">
+        <div class="kicker">14 · Solicitud de estudio <span class="voice">Pagos · casos</span></div>
+        <h2>Solicitudes que requieren estudio</h2>
+        <p class="lead">Cuando una cancelación o incumplimiento requiere revisión, el cliente describe la situación (mensaje de 20 a 2000 caracteres), adjunta evidencia y consigna datos bancarios. El sistema crea un caso de revisión para el equipo.</p>
+        <div class="grid two">
+          <article class="card"><span class="num">CATEGORÍA</span><h3>Estudio</h3><p>El cliente explica la situación y aporta pruebas (PDF, imagen).</p></article>
+          <article class="card"><span class="num">BLOQUEO</span><h3>Caso abierto</h3><p>No puede abrir otro caso mientras haya uno previo abierto.</p></article>
+        </div>
+        <div class="note">El equipo revisa el caso antes de procesar cualquier reembolso.</div>
+      </section>
+
+      <section class="manual-section" id="personalizacion">
+        <div class="kicker">15 · Personalización del negocio <span class="voice">Negocios</span></div>
+        <h2>La marca del negocio</h2>
+        <p class="lead">Cada negocio en ReservaYa se personaliza: su nombre, su marca, su idioma, su moneda y su zona horaria. El dueño carga su identidad en el catálogo y el cliente lo ve como propio.</p>
+        <div class="shots two">
+          <figure class="shot">
+            <img src="../assets/pitch-03-tenant-home.png" alt="Página pública del negocio Barbería Estilo Sogamoso" />
+            <figcaption><b>Negocio</b> · su página, su marca · captura real</figcaption>
+          </figure>
+          <figure class="shot">
+            <img src="../assets/pitch-04-servicios.png" alt="Catálogo de servicios del negocio" />
+            <figcaption><b>Catálogo</b> · captura real</figcaption>
+          </figure>
+        </div>
+        <div class="grid two">
+          <article class="card"><span class="num">MARCA</span><h3>Identidad visual</h3><p>Nombre, colores y presentación del negocio.</p></article>
+          <article class="card"><span class="num">LOCAL</span><h3>Moneda, idioma y zona</h3><p>La cita se presenta en la lengua y la moneda del negocio.</p></article>
+        </div>
+        <div class="nav-buttons">
+          <button id="prevBtn" type="button">← Sección anterior</button>
+          <button id="nextBtn" type="button">Sección siguiente →</button>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<footer class="manual-footer">Capturas reales del front: <a href="https://djbfmoum5t7ct.cloudfront.net" target="_blank" rel="noreferrer">https://djbfmoum5t7ct.cloudfront.net</a> · Negocios demo: Barber Estilo y Clínica Vida.</footer>
+
+<dialog id="lightbox" aria-label="Captura ampliada">
+  <button id="closeLightbox" type="button" aria-label="Cerrar">×</button>
+  <img id="lightboxImg" alt="" />
+</dialog>
+
+<script>
+  (() => {
+    const sections = [...document.querySelectorAll('.manual-section')];
+    const bar = document.getElementById('bar');
+    const counter = document.getElementById('counter');
+    const dialog = document.getElementById('lightbox');
+    const navButtons = document.querySelectorAll('#prevBtn, #nextBtn');
+    let index = 0;
+
+    const clamp = (n) => Math.min(Math.max(n, 0), sections.length - 1);
+
+    function show(n) {
+      index = clamp(n);
+      sections.forEach((s) => s.classList.remove('active'));
+      sections[index].classList.add('active');
+      bar.style.width = ((index + 1) / sections.length * 100) + '%';
+      counter.textContent = String(index + 1).padStart(2, '0') + ' / ' + sections.length;
+      sections[index].scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    document.getElementById('top').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+    document.getElementById('prevSec').addEventListener('click', () => show(index - 1));
+    document.getElementById('nextSec').addEventListener('click', () => show(index + 1));
+    navButtons.forEach((b) => b.addEventListener('click', () => {
+      show(b.id === 'prevBtn' ? index - 1 : index + 1);
+    }));
+
+    window.addEventListener('scroll', () => {
+      const h = document.documentElement;
+      const max = h.scrollHeight - h.clientHeight;
+      bar.style.width = (max > 0 ? (window.scrollY / max) * 100 : 0) + '%';
+    }, { passive: true });
+
+    document.querySelectorAll('#sectionNav a').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const sec = sections.find((s) => '#' + s.id === a.getAttribute('href'));
+        if (sec) show(sections.indexOf(sec));
+      });
+    });
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      img.setAttribute('tabindex', '0');
+      img.setAttribute('role', 'button');
+      const open = () => {
+        document.getElementById('lightboxImg').src = img.src;
+        document.getElementById('lightboxImg').alt = img.alt;
+        dialog.showModal();
+      };
+      img.addEventListener('click', open);
+      img.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    });
+    document.getElementById('closeLightbox').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+    const initial = parseInt((location.hash.replace('#s=', '') || '1'), 10);
+    show(Number.isFinite(initial) ? clamp(initial - 1) : 0);
+
+    let ticking = false;
+    document.addEventListener('scroll', () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => {
+        ticking = false;
+        const pos = window.scrollY + 140;
+        let current = 0;
+        for (let i = 0; i < sections.length; i++) {
+          const el = sections[i];
+          const top = el.offsetTop;
+          if (pos >= top && pos < top + el.offsetHeight) { current = i; break; }
+        }
+        if (current !== index) {
+          index = current;
+          counter.textContent = String(index + 1).padStart(2, '0') + ' / ' + sections.length;
+          bar.style.width = ((index + 1) / sections.length * 100) + '%';
+          document.querySelectorAll('#sectionNav a').forEach((a) => {
+            const idx = sections.findIndex((s) => '#' + s.id === a.getAttribute('href'));
+            a.classList.toggle('active', idx === index);
+          });
+        }
+      });
+    }, { passive: true });
+  })();
+</script>
+</body>
+</html>

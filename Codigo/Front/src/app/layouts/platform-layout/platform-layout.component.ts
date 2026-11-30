@@ -171,6 +171,17 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
               <a class="platform__footer-link" routerLink="/cookies">
                 {{ 'footer.cookies_full' | translate }}
               </a>
+              <div class="platform__footer-strip">
+                <span class="platform__footer-strip-label">{{ 'footer.manual' | translate }}</span>
+                <a
+                  class="platform__footer-link"
+                  [href]="manualUrl"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  {{ 'footer.manual_cta' | translate }}
+                </a>
+              </div>
             </div>
           </div>
         </footer>
@@ -309,6 +320,21 @@ import { CompleteProfileDialog } from '../../features/platform/components/comple
       text-decoration: underline;
     }
 
+    .platform__footer-strip {
+      margin-top: 8px;
+      padding-top: 12px;
+      border-top: 1px dashed color-mix(in srgb, var(--mat-sys-primary) 35%, transparent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .platform__footer-strip-label {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
     @media (max-width: 860px) {
       .platform__menu {
         display: inline-flex;
@@ -374,6 +400,9 @@ export class PlatformLayout {
   protected readonly isOwner = signal(false);
   /** El usuario trabaja como profesional en algún negocio (ve su panel de agenda). */
   protected readonly isProfessional = signal(false);
+
+  /** Manual de usuario publicado en S3 (público). */
+  protected readonly manualUrl = 'https://reservaya-manual.s3.us-east-1.amazonaws.com/manual/index.html';
 
   constructor() {
     // Las membresías se resuelven al autenticarse y se ocultan para clientes puros.

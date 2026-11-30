@@ -42,7 +42,9 @@
     "legal": "Legal links",
     "privacy_full": "Privacy Policy and Personal Data Processing (Habeas Data)",
     "terms_full": "Terms and Conditions of Service",
-    "cookies_full": "Cookie and Local Storage Policy"
+    "cookies_full": "Cookie and Local Storage Policy",
+    "manual": "User manual",
+    "manual_cta": "Open the manual"
   },
   "privacy": {
     "back": "Back to the main page"
