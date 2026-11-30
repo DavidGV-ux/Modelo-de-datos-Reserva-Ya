@@ -17,6 +17,8 @@ provider:
           Resource: arn:aws:secretsmanager:us-east-1:863741480111:secret:reserwaya/prod/env-IyQo2O
   environment:
     NODE_ENV: production
+    # serverless-http debe devolver las imágenes en base64; sin esto llegan corruptas (U+FFFD).
+    BINARY_CONTENT_TYPES: 'image/*'
     MONGODB_URI: ${env:MONGODB_URI}
     OIDC_ISSUER: ${env:OIDC_ISSUER}
     OIDC_CLIENT_ID: ${env:OIDC_CLIENT_ID}

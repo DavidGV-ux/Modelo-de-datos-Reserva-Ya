@@ -11,6 +11,7 @@ import { TenantService, tenantSlugFromSnapshot } from '../../services/tenant.ser
 import { PortalDataService } from '../../services/portal-data.service';
 import { Professional, Service } from '../../../../shared/models/domain.model';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { ServicePhotosCarousel } from '../../../../shared/components/service-photos-carousel/service-photos-carousel.component';
 
 @Component({
   selector: 'app-services-page',
@@ -23,6 +24,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
     MatIconModule,
     TranslatePipe,
     MoneyPipe,
+    ServicePhotosCarousel,
   ],
   template: `
     <div class="services-page">
@@ -47,15 +49,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       <div class="services-page__grid">
         @for (service of filteredServices(); track service.id) {
           <mat-card class="service">
-            @if (service.photos?.[0] || service.photos?.[1]) {
-              <div class="service__photos">
-                @for (photo of service.photos ?? []; track $index) {
-                  @if (photo; as url) {
-                    <img [src]="url" [alt]="service.name" loading="lazy" crossorigin="anonymous" />
-                  }
-                }
-              </div>
-            }
+            <app-service-photos-carousel [photos]="service.photos ?? []" [alt]="service.name" />
             <div class="service__body">
               <h3>{{ service.name }}</h3>
               <p>{{ service.description }}</p>
@@ -118,21 +112,6 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       flex-direction: column;
       gap: 8px;
       padding: 16px;
-    }
-
-    .service__photos {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-      gap: 8px;
-      margin: -8px -8px 8px;
-
-      img {
-        width: 100%;
-        aspect-ratio: 4 / 3;
-        object-fit: cover;
-        border-radius: 12px;
-        background: var(--mat-sys-surface-variant);
-      }
     }
 
     .service__body h3 {
