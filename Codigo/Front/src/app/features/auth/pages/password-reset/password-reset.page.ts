@@ -44,7 +44,6 @@ type Country = { isoCode: string; name: string; phonecode: string; flag: string 
               </mat-form-field>
               <mat-form-field appearance="outline">
                 <mat-label>{{ 'auth.reset.phone_label' | translate }}</mat-label>
-                <span matPrefix>+{{ dialCode() }}&nbsp;</span>
                 <input
                   matInput
                   type="tel"
@@ -148,6 +147,18 @@ type Country = { isoCode: string; name: string; phonecode: string; flag: string 
     .reset__row mat-form-field {
       flex: 1 1 0;
       min-width: 0;
+    }
+    .reset__row mat-form-field:first-child {
+      flex: 0 0 150px;
+    }
+    @media (max-width: 480px) {
+      .reset__row {
+        flex-direction: column;
+        gap: 0;
+      }
+      .reset__row mat-form-field:first-child {
+        flex-basis: auto;
+      }
     }
     .reset__actions {
       display: flex;
@@ -324,17 +335,21 @@ export class PasswordResetPage {
       .error?.error;
     const code = String(error?.details?.code ?? error?.code ?? 'UNKNOWN');
     const key =
-      code === 'CODE_RATE_LIMITED'
-        ? 'auth.reset.error_rate_limited'
-        : code === 'INVALID_CODE'
-          ? 'auth.reset.error_invalid_code'
-          : code === 'CODE_EXPIRED'
-            ? 'auth.reset.error_expired'
-            : code === 'TOO_MANY_ATTEMPTS'
-              ? 'auth.reset.error_attempts'
-              : code === 'VALIDATION_ERROR'
-                ? 'auth.reset.error_password'
-                : 'auth.reset.error_generic';
+      code === 'PASSWORD_REUSED'
+        ? 'auth.reset.error_password_reused'
+        : code === 'PASSWORD_REJECTED'
+          ? 'auth.reset.error_password'
+          : code === 'CODE_RATE_LIMITED'
+            ? 'auth.reset.error_rate_limited'
+            : code === 'INVALID_CODE'
+              ? 'auth.reset.error_invalid_code'
+              : code === 'CODE_EXPIRED'
+                ? 'auth.reset.error_expired'
+                : code === 'TOO_MANY_ATTEMPTS'
+                  ? 'auth.reset.error_attempts'
+                  : code === 'VALIDATION_ERROR'
+                    ? 'auth.reset.error_password'
+                    : 'auth.reset.error_generic';
     await this.showMessage(key);
   }
 

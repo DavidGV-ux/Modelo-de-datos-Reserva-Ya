@@ -848,6 +848,7 @@
       "error_expired": "El código venció. Pide uno nuevo.",
       "error_attempts": "Demasiados códigos incorrectos. Pide uno nuevo.",
       "error_password": "La contraseña debe tener entre 8 y 72 caracteres, con mayúscula, minúscula, número y carácter especial.",
+      "error_password_reused": "Esa contraseña ya fue usada anteriormente. Elige una diferente.",
       "error_mismatch": "Las contraseñas no coinciden."
     }
   },
