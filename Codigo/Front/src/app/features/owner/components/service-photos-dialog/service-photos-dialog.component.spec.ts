@@ -38,6 +38,30 @@ describe('ServicePhotosDialog', () => {
     }).compileComponents();
   });
 
+  it('pone una sola foto nueva en la ranura vacía', () => {
+    const originalCreate = URL.createObjectURL;
+    const originalRevoke = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:new');
+    URL.revokeObjectURL = vi.fn();
+    try {
+      const fixture = TestBed.createComponent(ServicePhotosDialog);
+      fixture.detectChanges();
+      const file = new File(['x'], 'foto-2.webp', { type: 'image/webp' });
+
+      (fixture.componentInstance as any).onFiles(
+        { target: { files: [file] } } as unknown as Event,
+        { value: 'x' } as HTMLInputElement,
+      );
+
+      const files = (fixture.componentInstance as any).files();
+      expect(files[0]).toBeNull();
+      expect(files[1]).toBe(file);
+    } finally {
+      URL.createObjectURL = originalCreate;
+      URL.revokeObjectURL = originalRevoke;
+    }
+  });
+
   it('encadena el borrado con la versión devuelta por el backend', async () => {
     const fixture = TestBed.createComponent(ServicePhotosDialog);
     fixture.detectChanges();
