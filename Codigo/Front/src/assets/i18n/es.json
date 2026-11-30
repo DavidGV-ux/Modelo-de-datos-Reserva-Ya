@@ -157,7 +157,7 @@
     "document_type_PP": "Permiso de permanencia",
     "contact_email": "Correo electrónico (opcional)",
     "contact_document": "Documento de identidad (opcional)",
-    "contact_document_hint": "CC, TI o CE. Úsalo para consultar tu historial sin registrarte.",
+    "contact_document_hint": "CC, TI o CE.",
     "details_toggle": "¿Necesitas agregar dirección o detalles opcionales? Hazlo aquí",
     "details_label": "Dirección o detalles opcionales",
     "details_placeholder": "Ej.: Carrera 10 # 20-30, apto 402, timbre 2",
