@@ -820,8 +820,12 @@
     "reset": {
       "title": "Reset password",
       "subtitle": "We will send a 6-digit code to your verified WhatsApp number.",
+      "country_label": "Country code",
       "phone_label": "Registered phone",
-      "phone_hint": "Include the country code, for example +57 300 111 2233",
+      "phone_hint": "Numbers only, no country code",
+      "captcha_label": "Human check",
+      "captcha_question": "What is {{a}} + {{b}}?",
+      "error_captcha": "That answer is not correct. Try the new question.",
       "send": "Send code",
       "sending": "Sending...",
       "code_text": "Enter the code you received on WhatsApp.",
