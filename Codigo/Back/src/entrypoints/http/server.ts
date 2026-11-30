@@ -90,7 +90,8 @@ export async function buildApp(boot: BootContext) {
   // Rate limiting global
   app.use(globalLimiter);
 
-  app.use(express.json({ limit: '1mb', verify: captureRawBody }));
+  // Las evidencias de devolución viajan como data URL (máx. 8 MB en binario).
+  app.use(express.json({ limit: '14mb', verify: captureRawBody }));
   app.use(express.urlencoded({ extended: true, limit: '1mb', verify: captureRawBody }));
 
   app.get('/health', (_req, res) => {

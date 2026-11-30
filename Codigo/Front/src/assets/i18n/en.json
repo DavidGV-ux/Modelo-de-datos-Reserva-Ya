@@ -438,7 +438,8 @@
     "admin_tx_status_pending": "Pending",
     "admin_tx_status_posted": "Posted",
     "admin_tx_status_reversed": "Reversed",
-    "admin_tx_status_failed": "Failed"
+    "admin_tx_status_failed": "Failed",
+    "menu_refunds": "Refunds"
   },
   "owner": {
     "overview_title": "Business overview",
@@ -812,5 +813,45 @@
       "first_name_no_html": "The first name cannot contain HTML tags",
       "last_name_no_html": "The last name cannot contain HTML tags"
     }
+  },
+  "refunds": {
+    "upcoming": "Upcoming",
+    "history": "History and refunds",
+    "request": "Request refund",
+    "form_title": "Refund request",
+    "form_hint": "Cancellations are refunded to the payment method. Review cases are checked by David.",
+    "category": "Category",
+    "category_cancellation": "Cancellation refund",
+    "category_study": "Reviewed refund",
+    "message": "Detailed message",
+    "bank_name": "Bank",
+    "account_number": "Account number",
+    "evidence": "Evidence (PDF, PNG or JPG, max 5 files / 2 MB each / 8 MB total)",
+    "evidence_invalid": "Evidence must be PDF, PNG or JPG; max 5 files, 2 MB each and 8 MB total.",
+    "form_incomplete": "Complete the message and bank details.",
+    "cancel_and_refund": "Cancel and refund",
+    "send_review": "Send for review",
+    "sent_ok": "Request recorded successfully.",
+    "sent_error": "The request could not be recorded.",
+    "owner_title": "Refunds",
+    "owner_subtitle": "Automatic cancellations and cases under review. Full bank details are visible only to the administrator.",
+    "admin_title": "Business refunds",
+    "admin_subtitle": "Review evidence, respond and approve or reject each case.",
+    "admin_link": "Refunds",
+    "empty": "No refund cases yet.",
+    "status_pending": "Under review",
+    "status_approved": "Approved",
+    "status_refunded": "Refunded",
+    "status_rejected": "Rejected",
+    "bank_title": "Account",
+    "respond": "Respond",
+    "owner_response": "Business response",
+    "send_response": "Send response",
+    "detail_title": "Case detail",
+    "no_evidence": "No evidence attached",
+    "review": "Review",
+    "admin_note": "Decision note",
+    "approve": "Approve and refund",
+    "reject": "Reject"
   }
 }

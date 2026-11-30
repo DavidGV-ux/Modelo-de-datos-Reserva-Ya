@@ -785,6 +785,104 @@ db.payment_transactions.createIndex(
 );
 
 // ============================================================
+// 8b. refund_cases
+//
+// Casos de devolución por cancelación automática y con estudio.
+// banco/cuenta se guardan cifrados; el panel del negocio solo ve
+// los últimos 4 dígitos.
+// ============================================================
+
+db.createCollection("refund_cases", {
+  validator: {
+    $jsonSchema: {
+      bsonType: "object",
+      required: [
+        "tenant_id",
+        "appointment_id",
+        "category",
+        "status",
+        "amount",
+        "currency",
+        "evidence",
+        "client",
+        "service_name",
+        "start_time",
+        "version",
+        "created_by",
+        "updated_by",
+        "created_at",
+        "updated_at"
+      ],
+      properties: {
+        _id: { bsonType: "objectId" },
+        tenant_id: { bsonType: "string", minLength: 1 },
+        appointment_id: { bsonType: "objectId" },
+        category: { bsonType: "string", enum: ["cancellation", "study"] },
+        status: { bsonType: "string", enum: ["pending", "approved", "refunded", "rejected"] },
+        amount: moneySchema,
+        currency: { bsonType: "string", enum: ["COP", "USD"] },
+        reason: { bsonType: "string", maxLength: 500 },
+        client_message: { bsonType: "string", maxLength: 2000 },
+        owner_response: { bsonType: "string", maxLength: 2000 },
+        evidence: {
+          bsonType: "array",
+          maxItems: 5,
+          items: {
+            bsonType: "object",
+            required: ["name", "content_type", "data_url", "size", "uploaded_by", "created_at"],
+            properties: {
+              name: { bsonType: "string", maxLength: 120 },
+              content_type: { bsonType: "string", enum: ["application/pdf", "image/png", "image/jpeg"] },
+              data_url: { bsonType: "string", maxLength: 3000000 },
+              size: { bsonType: "int", minimum: 1 },
+              uploaded_by: { bsonType: "string", enum: ["client", "owner"] },
+              created_at: { bsonType: "date" }
+            }
+          }
+        },
+        bank_name_encrypted: { bsonType: "string" },
+        bank_account_encrypted: { bsonType: "string" },
+        bank_account_last4: { bsonType: "string" },
+        client: {
+          bsonType: "object",
+          required: ["name"],
+          properties: {
+            name: { bsonType: "string" },
+            email: { bsonType: "string" },
+            phone: { bsonType: "string" }
+          }
+        },
+        service_name: { bsonType: "string" },
+        start_time: { bsonType: "date" },
+        payment_reference: { bsonType: "string" },
+        admin_note: { bsonType: "string", maxLength: 1000 },
+        refund_reference: { bsonType: "string" },
+        decided_at: { bsonType: "date" },
+        decided_by: { bsonType: "string" },
+        ...auditFields
+      }
+    }
+  },
+  validationLevel: "strict",
+  validationAction: "error"
+});
+
+db.refund_cases.createIndex(
+  { tenant_id: 1, created_at: -1 },
+  { name: "idx_refund_cases_tenant_created" }
+);
+
+db.refund_cases.createIndex(
+  { tenant_id: 1, appointment_id: 1 },
+  { name: "idx_refund_cases_appointment" }
+);
+
+db.refund_cases.createIndex(
+  { tenant_id: 1, category: 1, status: 1 },
+  { name: "idx_refund_cases_category_status" }
+);
+
+// ============================================================
 // 9. ledger
 //
 // Append-only. Los permisos de Atlas deben impedir update/delete.
@@ -1428,6 +1526,7 @@ db.payouts.createIndex(
   "appointments",
   "availability_blocks",
   "payment_transactions",
+  "refund_cases",
   "payout_accounts",
   "payouts"
 ].forEach((collectionName) => {
@@ -1439,4 +1538,4 @@ db.payouts.createIndex(
   });
 });
 
-print("✅ Base de datos 'reservaya' creada con 16 colecciones, validadores e índices.");
+print("✅ Base de datos 'reservaya' creada con 17 colecciones, validadores e índices.");

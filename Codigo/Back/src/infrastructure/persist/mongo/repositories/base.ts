@@ -67,6 +67,7 @@ const COLLECTIONS = [
   'availability_blocks',
   'time_slots',
   'payment_transactions',
+  'refund_cases',
   'ledger',
   'whatsapp_conversations',
   'notifications',
