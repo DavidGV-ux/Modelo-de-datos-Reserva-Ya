@@ -1,18 +1,22 @@
-# ReservaYa — guion del pitch (13 min + preguntas)
+# ReservaYa — guion del pitch (14 min + preguntas)
 
-Tono: hablarle a personas, no a un comité. Frases cortas. Sin leerse el deck.
-El archivo `index.html` trae las mismas diapositivas y una línea de apoyo en cada
-diapositiva (tecla **N** para verla).
+Este guion sigue la estructura de la sustentación oficial (diagnóstico,
+formulación, objetivos, propuesta, marco referencial, arquitectura,
+concurrencia, flujo, marco normativo y evaluación), pero la cuenta como una
+conversación: primero la persona, después la tecnología.
+
+El deck `index.html` tiene 18 diapositivas. La tecla **N** muestra la nota de
+apoyo de cada una.
 
 ## Quién habla de qué
 
 | Persona | Momento suyo | En una frase |
 | --- | --- | --- |
-| **David** | Abre, da la necesidad, la promesa, el anti-cruce, los pagos, el potencial y cierra. | "Conecto las piezas y mantengo la promesa." |
-| **Daniel** | Demo del producto real. | "Hago que se vea fácil y se sienta propio." |
-| **Ginna** | Operación y tranquilidad. | "Hago que funcione el lunes a las 8." |
+| **David** | Abre, diagnostica, formula, propone, explica concurrencia, anticipo, potencial y cierra. | "Conecto las piezas y mantengo la promesa." |
+| **Daniel** | Producto real y flujo de reserva. | "Hago que se vea fácil y se sienta propio." |
+| **Ginna** | Operación. | "Hago que funcione el lunes a las 8." |
 | **Fernando** | WhatsApp y avisos. | "Llego donde el cliente ya está." |
-| **Cesar** | Calidad y evidencia. | "Hago que 'funciona' se pueda demostrar." |
+| **Cesar** | Marco normativo, evaluación y evidencia. | "Hago que 'funciona' se pueda demostrar." |
 
 > David abre y cierra. Los otros cuatro entran una vez cada uno con una idea suya.
 > Nadie lee una diapositiva.
@@ -28,103 +32,168 @@ diapositiva (tecla **N** para verla).
 > cada cita hay una persona esperando**. Un barbero que preparó su silla. Un
 > dueño que abrió temprano. Un cliente que necesita ese servicio hoy.
 >
-> ReservaYa existe para que esa cita no se pierda en un chat. Ya está funcionando
-> con negocios reales. Y hoy venimos a contar qué aprendimos y hacia dónde va."
+> ReservaYa es un sistema web multi-tenant de reservas para pequeños negocios.
+> Pero, en el fondo, existe para que esa cita no se pierda en un chat. Ya está
+> funcionando con negocios reales."
 
-## 2. El negocio real — David · 0:55–2:15 · diapositiva 2
+## 2. Diagnóstico — David · 0:55–2:15 · diapositiva 2
 
-> "Miren estos números, pero no los lean como un informe.
+> "Empecemos por el diagnóstico de la sustentación: **el problema de agendar
+> por varios canales**.
 >
-> Casi el **99% de las empresas en Colombia** son micro, pequeñas y medianas.
-> De ahí sale cerca de **dos de cada tres empleos**. En el mundo pasa algo
-> parecido: **más del 90% de las empresas** también son pequeñas.
+> Cuando cada canal lleva su propio registro, confirmar un turno exige conciliar
+> información a mano. La agenda está en una libreta, en una hoja de cálculo y en
+> WhatsApp. El dueño responde mientras atiende. Una cita confirmada puede quedar
+> vacía. Y dos personas pueden ofrecer el mismo turno antes de actualizar la
+> agenda.
 >
-> O sea: no estamos hablando de un caso raro. Estamos hablando de la forma en
-> que trabajan la mayoría de las personas. La barbería de la esquina, el spa,
-> el consultorio, el taller. Casi todos tienen algo valioso. Casi ninguno tiene
-> una forma fácil de que alguien lo encuentre y le reserve.
+> Esto no le pasa a un negocio raro. Casi el **99% de las empresas en Colombia**
+> son micro, pequeñas y medianas. De ahí sale cerca de **dos de cada tres
+> empleos**. En el mundo, **más del 90% de las empresas** también son pequeñas.
 >
-> Y cuando eso falla, no se pierde un clic. **Se pierde una persona que lo
-> necesitaba.**"
+> O sea: no estamos hablando de un caso de estudio. Estamos hablando de la forma
+> en que trabaja la mayoría. Y cuando falla, no se pierde un clic: **se pierde
+> una persona que lo necesitaba.**"
 
-*Fuente para preguntas: Confecámaras/DANE para Colombia; IFC – Banco Mundial para el mundo.*
+*Fuente: DANE (EMICRON 2023), Sarmiento Suárez et al. (2024), Confecámaras e IFC.*
 
-## 3. El problema — David · 2:15–3:15 · diapositiva 3
+## 3. Formulación — David · 2:15–3:00 · diapositiva 3
 
-> "Veamos lo que pasa en la vida real.
+> "De ahí salió nuestra pregunta: **¿cómo centralizar las reservas y evitar
+> cruces de horario en los pequeños negocios de servicios por turno?**
 >
-> El cliente escribe: '¿hay hora mañana?'. El dueño responde cuando puede. Dos
-> personas confirman y nadie sabe quién se quedó con el espacio. Llega el día y,
-> a veces, no aparece nadie. Ese hueco ya no vuelve.
+> La respuesta que nos dimos fue una plataforma web multi-tenant que centralice
+> las citas, los anticipos y las notificaciones, con verificación de
+> disponibilidad en tiempo real.
 >
-> El problema nunca fue agendar. Fue **agendar sin garantías**. Porque una hora
-> vacía no es solo un hueco en un calendario: es tiempo de alguien, es un
-> cliente que confió y es una oportunidad que se fue."
+> Dicho de forma simple: **que la cita viva en un solo lugar**. Y que ese lugar
+> sea confiable para el dueño, claro para el cliente y capaz de crecer con el
+> negocio."
 
-## 4. Nuestra promesa — David · 3:15–4:00 · diapositiva 4
+## 4. Objetivos — David · 3:00–3:45 · diapositiva 4
 
-> "Nosotros no empezamos por una pantalla. Empezamos por una frase: **una
-> reserva es una transacción, no un mensaje.**
+> "Para lograrlo nos pusimos cuatro objetivos.
 >
-> Tres cosas deberían darse por sentado. Que tu hora existe de verdad. Que hay
-> alguien real detrás, con historia y avisos. Y que el anticipo cuida el hueco:
-> si no se paga a tiempo, el espacio se libera para otro cliente.
+> Uno: **aislar los datos**. Cada negocio con su mundo, con identidad delegada
+> mediante OpenID Connect.
 >
-> Cuando esas tres cosas pasan, el dueño deja de adivinar. Y eso, para un negocio
-> pequeño, ya cambia el día."
+> Dos: **prevenir solapamientos**. Motor de disponibilidad en franjas de 15
+> minutos y pruebas con reservas simultáneas.
+>
+> Tres: **conectar los canales**. WhatsApp con respaldo por correo para agendar
+> y notificar.
+>
+> Cuatro: **validar el anticipo**. Expiración y registro contable en sandbox,
+> para que el hueco se libere si el pago no llega.
+>
+> Cuatro objetivos, una sola experiencia."
 
-## 5. Producto real — Daniel · 4:00–4:50 · diapositivas 5
+## 5. Propuesta — David · 3:45–4:30 · diapositiva 5
+
+> "¿A quién le sirve? A los dueños y profesionales que administran horarios y
+> servicios. A los clientes que necesitan consultar, elegir y recibir
+> confirmación. Y a los negocios por turno del casco urbano de Sogamoso:
+> barberías, peluquerías, spas, consultorios.
+>
+> Empezar en Sogamoso no es limitar el producto. Es probarlo donde podemos mirar
+> a los ojos al dueño y entender su día.
+>
+> Lo que probamos es concreto: agenda compartida e información aislada por
+> negocio, portal web y canal conversacional, notificaciones de respaldo y
+> anticipos en un entorno de pruebas."
+
+## 6. Marco referencial — David · 4:30–5:10 · diapositiva 6
+
+> "No inventamos la rueda. Calendly, Fresha, Booksy y Square Appointments ya
+> ofrecen distintas modalidades de agendamiento digital. La sustentación los
+> compara en orientación al negocio, uso de WhatsApp, pasarelas locales y
+> condiciones comerciales.
+>
+> Nuestro ángulo es otro: reunir agenda y verificación de disponibilidad en un
+> mismo sistema, usar un canal que el cliente ya conoce y probar el flujo con
+> negocios por turno de Sogamoso.
+>
+> La diferencia no es tener un calendario. **Es que el negocio pequeño pueda
+> usarlo sin fricción.**"
+
+## 7. Producto real — Daniel · 5:10–6:00 · diapositiva 7
 
 > "Yo trabajo el frontend. Les muestro el producto real, no un dibujo.
 >
-> Esta es la entrada. Cualquiera puede llegar, ver el directorio y encontrar un
-> negocio. Fíjense: no es una web bonita para un cliente. Es un lugar donde un
-> negocio pequeño **puede ser encontrado**.
+> Esta es la puerta de entrada: la portada y el directorio. Cualquiera puede
+> llegar, encontrar un negocio y entrar a su página.
 >
-> Y eso es distinto. Antes dependería de que alguien preguntara por él. Ahora
-> aparece."
-
-*Acción: capturas 01 y 02. Clic para ampliar si alguien quiere ver el detalle.*
-
-## 6. Cada negocio, único — Daniel · 4:50–5:30 · diapositiva 6
-
-> "Cuando entras a un negocio, la página es suya: su nombre, su color, sus
-> servicios, sus profesionales, su moneda y su idioma.
+> Y cada negocio tiene su espacio: su nombre, su color, sus servicios, sus
+> profesionales. No es una ficha genérica. Es una vitrina que el dueño puede
+> llamar suya.
 >
-> Eso nos importa mucho. Porque un dueño no quiere 'entrar a una plataforma'.
-> Quiere que su negocio se vea como suyo, con su identidad. Nosotros le damos
-> la vitrina y toda la maquinaria detrás."
+> Eso es importante: no construimos la web de una barbería. Construimos el lugar
+> donde muchas pueden ser encontradas."
 
-*Acción: capturas 03 y 04.*
+*Acción: capturas 01, 02, 03 y 04. Clic para ampliar.*
 
-## 7. De la intención a la cita — Daniel · 5:30–6:15 · diapositiva 7
+## 8. Flujo de reserva — Daniel · 6:00–6:50 · diapositiva 8
 
 > "Cuando el cliente toca 'Reservar', le pedimos cuenta. No es para poner
-> frenos: es para que la cita tenga dueño, para poder mostrarle su historial,
-> cobrar el anticipo y avisarle después.
+> frenos: es para que la cita tenga dueño, para mostrarle su historial, cobrar
+> el anticipo y avisarle después.
 >
 > Si no tenía sesión, elige entre entrar o registrarse. Cuando termina, vuelve
-> exactamente al punto donde se quedó. Después viene el asistente: servicio,
-> horario, datos y pago. Cuatro pasos, sin salir del sitio.
+> exactamente al punto donde se quedó.
 >
-> Lo importante no es que sea rápido. Es que el cliente sienta: 'ya tengo mi
-> cita'."
+> Después viene el flujo de la sustentación: **elegir** servicio, profesional y
+> horario; **retener** las franjas; pagar el **anticipo** en sandbox; y
+> **resolver**: se confirma la cita o se liberan las franjas.
+>
+> El anticipo vence a los 15 minutos. O se confirma, o el hueco vuelve."
 
-*Acción: capturas 05, 06 y 07.*
+## 9. Arquitectura — David + Fernando · 6:50–7:40 · diapositiva 9
 
-## 8. Anti-cruce — David · 6:15–6:55 · diapositiva 8
+**David:**
+
+> "Por dentro, la arquitectura también viene de la sustentación: portal web en
+> Angular SSR; WhatsApp con Cloud API de Meta; API de reservas en Node, Express
+> y Lambda; identidad con Keycloak y OpenID Connect; datos en MongoDB Atlas con
+> `tenant_id`; pagos y avisos con Wompi o PayU en sandbox y Resend.
+>
+> Es arquitectura hexagonal: **las reglas del negocio se quedan en el núcleo**,
+> no amarradas a un proveedor."
+
+**Fernando:**
+
+> "Yo me encargo de WhatsApp. No es un sistema paralelo: el bot consulta la misma
+> API, ayuda a reservar y dispara las notificaciones. Si el cliente no abre el
+> correo, lo encontramos donde ya está.
+>
+> Y lo que le decimos no es un recordatorio suelto: es una cita confirmada."
+
+## 10. Operación — Ginna · 7:40–8:20 · diapositiva 10
+
+> "Ginna, infraestructura. Yo no quiero que esto solo funcione hoy en una
+> presentación. Quiero que funcione el lunes a las 8, cuando el negocio abra.
+>
+> Está desplegado en la nube, con copias y secretos bien guardados. Cada cambio
+> pasa por una puerta: compila, corre pruebas, revisa que no haya secretos
+> colgados y solo después se publica.
+>
+> Nada depende de que una persona esté al frente con el portátil abierto. Eso
+> también es cuidar al cliente."
+
+## 11. Concurrencia — David · 8:20–9:00 · diapositiva 11
 
 > "Acá está una de las promesas que más cuesta cumplir en la vida real.
 >
-> Dos personas piden las 10:30 al mismo tiempo. Solo una se queda con esa hora.
-> La otra ve 'no disponible'. No hay discusión, no hay mensaje cruzado, no hay
-> 'ay, pensé que sí'.
+> La sustentación lo muestra con una cita de 9:00 a 10:00 y otra que intenta
+> entrar a las 9:30. El índice único detecta el choque y la transacción revierte
+> la solicitud completa.
 >
-> La regla es simple: negocio + profesional + hora. Si ese espacio ya está
-> tomado, no se puede vender otra vez. Y eso se decide en la base de datos, no
-> en lo que el dueño recuerde."
+> Dos personas, el mismo minuto: solo una se queda con la hora. La otra ve 'no
+> disponible'. No hay discusión, no hay mensaje cruzado, no hay 'ay, pensé que
+> sí'.
+>
+> La agenda deja de ser una conversación y pasa a ser una regla."
 
-## 9. Evidencia — David · 6:55–7:30 · diapositiva 9
+## 12. Evidencia — David · 9:00–9:35 · diapositiva 12
 
 > "Y no lo digo de palabra. Aquí se ve.
 >
@@ -137,7 +206,7 @@ diapositiva (tecla **N** para verla).
 
 *Acción: mostrar las tres capturas. Si alguien quiere leer el código, clic para ampliar.*
 
-## 10. Pagos — David · 7:30–8:10 · diapositiva 10
+## 13. Anticipo — David · 9:35–10:15 · diapositiva 13
 
 > "El anticipo es la otra parte del acuerdo.
 >
@@ -148,49 +217,36 @@ diapositiva (tecla **N** para verla).
 > Cobrar no es solo ingresar dinero. Es respetar el tiempo del profesional que
 > apartó ese espacio."
 
-## 11. WhatsApp — David + Fernando · 8:10–8:50 · diapositiva 11
+## 14. Marco normativo — Cesar · 10:15–10:55 · diapositiva 14
 
-**David:**
-
-> "Hasta aquí hablamos de la web. Pero en Colombia y en gran parte del mundo,
-> la conversación con un negocio pasa por WhatsApp. Así que no construimos otra
-> isla: conectamos esa puerta a la misma casa."
-
-**Fernando:**
-
-> "Yo me encargo de las notificaciones y del bot. El bot consulta lo mismo que
-> la web, ayuda a reservar y avisa cuando la cita está lista. No es un sistema
-> paralelo con otra memoria.
+> "Yo tomo la parte normativa. No es burocracia: es la letra pequeña que hace
+> grande la confianza.
 >
-> Si el cliente no abre el correo, lo encontramos donde ya está. Y lo que le
-> decimos no es un recordatorio suelto: es una cita confirmada."
-
-## 12. Operación — Ginna · 8:50–9:30 · diapositiva 12
-
-> "Ginna, infraestructura. Yo no quiero que esto solo funcione hoy en una
-> presentación. Quiero que funcione el lunes a las 8, cuando el negocio abra.
+> Datos personales: informar el tratamiento y registrar el consentimiento cuando
+> corresponde, según la Ley 1581. Anticipos: mostrar las condiciones de
+> cancelación y devolución antes de continuar, según la Ley 1480. Acceso:
+> identidad delegada y permisos por rol y negocio. Y trazabilidad: anticipo,
+> comisión y saldo con rastro.
 >
-> Está desplegado en la nube, con copias y secretos bien guardados. Cada cambio
-> pasa por una puerta: compila, corre pruebas, revisa que no haya secretos
-> colgados y solo después se publica.
->
-> Nada depende de que una persona esté al frente con el portátil abierto. Eso
-> también es cuidar al cliente."
+> Además, el portal se piensa con criterios de accesibilidad WCAG 2.2. Porque un
+> negocio pequeño también atiende a personas con distintas capacidades."
 
-## 13. Calidad — Cesar · 9:30–10:10 · diapositiva 13
+## 15. Evaluación — Cesar · 10:55–11:40 · diapositiva 15
 
-> "Yo me encargo de la memoria del proyecto y de la calidad.
+> "¿Cómo sabremos si está funcionando? La sustentación define metas concretas.
 >
-> Tenemos el documento de requisitos, casos de prueba y una tabla que conecta
-> cada función con la prueba y con la captura que la demuestra. Las pruebas del
-> frontend quedaron en 37 sobre 37, y el backend tiene pruebas unitarias y de
-> integración.
+> Cero cruces aceptados y 100% de rechazos a solicitudes sin tenant válido.
+> Tiempo de respuesta P95 menor o igual a 2 segundos. Al menos 95% de avisos de
+> WhatsApp en menos de un minuto, con respaldo por correo en menos de dos. 100%
+> de conciliación de anticipos y liberación al expirar. Y un SUS de al menos 68
+> en usabilidad.
 >
-> También revisamos lo que el cliente escribe: contraseñas débiles y textos con
-> scripts se rechazan antes de guardarse. Miren las capturas: son evidencia
-> real, no ilustraciones."
+> Son metas de evaluación, no resultados ya alcanzados. Pero ya hay evidencia:
+> 37 de 37 pruebas de frontend y más de 32 de backend al cierre. Y estas
+> capturas muestran validaciones reales: contraseñas débiles y textos con script
+> rechazados antes de guardarse."
 
-## 14. Equipo — David · 10:10–10:45 · diapositiva 14
+## 16. Equipo — David · 11:40–12:10 · diapositiva 16
 
 > "Así nos repartimos el trabajo:
 >
@@ -201,22 +257,23 @@ diapositiva (tecla **N** para verla).
 >
 > Cinco personas, responsabilidades claras, una sola promesa."
 
-## 15. Potencial — David · 10:45–11:45 · diapositiva 15
+## 17. Potencial — David · 12:10–13:00 · diapositiva 17
 
 > "No llamemos 'piloto' a algo que ya está en producción.
 >
 > El modelo está pensado para repetirse. Un negocio entra, pone su marca, su
 > idioma y su moneda, y queda visible en un directorio. Hoy hay negocios en
-> Colombia. La misma idea cabe en cualquier ciudad, y en cualquier oficio con
+> Colombia. La misma idea cabe en cualquier ciudad y en cualquier oficio con
 > turnos.
 >
 > Fíjense en el número otra vez: más del 90% de las empresas del mundo son
-> pequeñas. Ese es el mercado. ReservaYa no solo les agenda citas: les da un
-> escaparate, una forma de cobrar y un canal para que el cliente vuelva.
+> pequeñas, y concentran cerca del 70% del empleo. Ese es el mercado.
 >
-> Un tenant no es una página. Es una forma de llegar más lejos."
+> ReservaYa no solo les agenda citas: les da un escaparate, una forma de cobrar
+> y un canal para que el cliente vuelva. **Un tenant no es una página. Es una
+> forma de llegar más lejos.**"
 
-## 16. Cierre — round-robin + David · 11:45–13:00 · diapositiva 16
+## 18. Cierre — round-robin + David · 13:00–14:10 · diapositiva 18
 
 **Daniel:** "El cliente reserva en un minuto y sabe que su hora es suya."
 **Ginna:** "El negocio abre y todo sigue en pie."
@@ -238,25 +295,37 @@ diapositiva (tecla **N** para verla).
 
 ## Preguntas que suelen salir
 
-- **¿Por qué no usan solo Google Calendar?** Porque agenda, pero no cobra
-  anticipo, no da vitrina al negocio ni impide que dos personas tomen la misma
-  hora.
+- **¿En qué se diferencia de Calendly o Booksy?** En el ángulo local: agenda y
+  disponibilidad en el mismo sistema, WhatsApp como canal y pasarelas locales.
 - **¿Qué pasa si dos personas reservan a la vez?** Gana una; la otra recibe un
   conflicto. La regla está en la base de datos.
-- **¿Y si el pago falla?** La cita queda pendiente y expira. El hueco se libera.
-- **¿Es para una sola barbería?** No. Cada negocio tiene su propio espacio con
-  marca, catálogo, moneda e idioma.
+- **¿Y si el pago falla?** La cita queda pendiente y expira a los 15 minutos. El
+  hueco se libera.
+- **¿Es para una sola barbería?** No. Cada negocio tiene su espacio con marca,
+  catálogo, moneda e idioma.
 - **¿Qué tiene que ver WhatsApp?** Es otra puerta de entrada a la misma API: el
   cliente reserva o recibe avisos donde ya está.
-- **¿Es seguro?** Cuenta con identidad, permisos por negocio, secretos fuera del
-  código y revisiones automáticas antes de publicar.
-- **¿Es un proyecto académico?** Empezó así, pero hoy está desplegado y con
-  negocios reales. El foco ahora es crecer.
+- **¿Es seguro?** Identidad con Keycloak, permisos por negocio, secretos fuera
+  del código y revisiones automáticas antes de publicar.
+- **¿Es un proyecto académico?** Empezó como proyecto de Ingeniería de Software,
+  pero hoy está desplegado y con negocios reales. El foco ahora es crecer.
 - **¿Cómo empieza un negocio nuevo?** Se crea su espacio, se cargan servicios y
   profesionales, se pone su marca y empieza a recibir reservas.
 
 ## Si hay solo 7 minutos
 
-Saltar la diapositiva 3 (resumir en una frase), acortar la 11 a una sola frase
-de Fernando y dejar la 15 en dos líneas. Mantener enteras la 1, la 2, la 4, la
-5, la 9 y la 16.
+Saltar la diapositiva 3 (resumir en una frase), acortar la 10 y la 14 a una
+frase cada una, y dejar la 17 en dos líneas. Mantener enteras la 1, la 2, la 4,
+la 7, la 12 y la 18.
+
+## Fuentes de la sustentación
+
+- DANE (2024). Encuesta de Micronegocios (EMICRON) 2023.
+- Sarmiento Suárez et al. (2024). Digitalización de las MiPymes en Colombia.
+- Hernández-Sampieri y Mendoza (2018). Metodología de la investigación.
+- Brooke (1996). System Usability Scale.
+- Cockburn y Garrido de Paz (2024). Hexagonal Architecture Explained.
+- Kleppmann (2017). Designing Data-Intensive Applications.
+- MongoDB (s.f.). FAQ de concurrencia.
+- ISO/IEC 25010:2023 y W3C (2023). WCAG 2.2.
+- Confecámaras / DANE e IFC – Banco Mundial para las cifras de contexto.
