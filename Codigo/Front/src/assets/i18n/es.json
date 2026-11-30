@@ -438,7 +438,8 @@
     "admin_tx_status_pending": "Pendiente",
     "admin_tx_status_posted": "Contabilizado",
     "admin_tx_status_reversed": "Revertido",
-    "admin_tx_status_failed": "Fallido"
+    "admin_tx_status_failed": "Fallido",
+    "menu_refunds": "Devoluciones"
   },
   "owner": {
     "overview_title": "Resumen del negocio",
@@ -812,5 +813,45 @@
       "first_name_no_html": "El nombre no puede contener etiquetas HTML",
       "last_name_no_html": "El apellido no puede contener etiquetas HTML"
     }
+  },
+  "refunds": {
+    "upcoming": "Próximas",
+    "history": "Historial y devoluciones",
+    "request": "Solicitar devolución",
+    "form_title": "Solicitud de devolución",
+    "form_hint": "Por cancelación se devuelve al método de pago. Por estudio, David revisará tu caso.",
+    "category": "Categoría",
+    "category_cancellation": "Devolución por cancelación",
+    "category_study": "Devolución con estudio",
+    "message": "Mensaje detallado",
+    "bank_name": "Banco",
+    "account_number": "Número de cuenta",
+    "evidence": "Pruebas (PDF, PNG o JPG, máx. 5 archivos / 2 MB c/u / 8 MB total)",
+    "evidence_invalid": "Las pruebas deben ser PDF, PNG o JPG; máximo 5 archivos, 2 MB cada uno y 8 MB en total.",
+    "form_incomplete": "Completa el mensaje y los datos bancarios.",
+    "cancel_and_refund": "Cancelar y devolver",
+    "send_review": "Enviar a revisión",
+    "sent_ok": "Solicitud registrada correctamente.",
+    "sent_error": "No se pudo registrar la solicitud.",
+    "owner_title": "Devoluciones",
+    "owner_subtitle": "Cancelaciones automáticas y casos en estudio. Los datos bancarios completos solo los ve el administrador.",
+    "admin_title": "Devoluciones del negocio",
+    "admin_subtitle": "Revisa las pruebas, responde y aprueba o rechaza cada caso.",
+    "admin_link": "Devoluciones",
+    "empty": "No hay casos de devolución todavía.",
+    "status_pending": "En revisión",
+    "status_approved": "Aprobada",
+    "status_refunded": "Devuelta",
+    "status_rejected": "Rechazada",
+    "bank_title": "Cuenta",
+    "respond": "Responder",
+    "owner_response": "Respuesta del negocio",
+    "send_response": "Enviar respuesta",
+    "detail_title": "Detalle del caso",
+    "no_evidence": "Sin evidencias adjuntas",
+    "review": "Revisar",
+    "admin_note": "Nota de decisión",
+    "approve": "Aprobar y devolver",
+    "reject": "Rechazar"
   }
 }

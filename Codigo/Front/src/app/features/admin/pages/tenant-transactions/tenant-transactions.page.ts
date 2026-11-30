@@ -24,6 +24,10 @@ import { PaymentPeriod, periodRange } from '../../../../shared/utils/period-rang
       </a>
       <div class="tx__head">
         <h1>{{ 'dashboard.admin_tx_title' | translate: { name: tenant()?.name ?? '' } }}</h1>
+        <a mat-stroked-button [routerLink]="['/app/admin/tenants', tenantId, 'refunds']">
+          <mat-icon>account_balance_wallet</mat-icon>
+          {{ 'refunds.admin_link' | translate }}
+        </a>
       </div>
 
       <div class="tx__filters">
@@ -96,8 +100,16 @@ import { PaymentPeriod, periodRange } from '../../../../shared/utils/period-rang
       font-size: 13px;
     }
 
+    .tx__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
     .tx__head h1 {
-      margin: 12px 0 20px;
+      margin: 12px 0 0;
       letter-spacing: -0.02em;
     }
 
@@ -165,7 +177,7 @@ export class AdminTenantTransactionsPage implements OnInit {
 
   protected readonly cols = ['date', 'ref', 'type', 'status', 'amount'];
   protected readonly periods: PaymentPeriod[] = ['day', 'week', 'month', 'year'];
-  private readonly tenantId = this.route.snapshot.paramMap.get('tenantId') ?? '';
+  protected readonly tenantId = this.route.snapshot.paramMap.get('tenantId') ?? '';
 
   private readonly periodSignal = signal<PaymentPeriod>('month');
   private readonly dateSignal = signal(new Date().toISOString().slice(0, 10));

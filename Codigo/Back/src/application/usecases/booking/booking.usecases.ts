@@ -25,6 +25,8 @@ import { utcLocalStartMs } from '../../../shared/timezone';
 import { hexId, reference, uuid } from '../../../shared/id';
 import { CancellationRequestedBy, AppointmentStatus } from '../../../domain/entities/types';
 import { NotificationsUseCases } from '../notifications/notifications.usecases';
+import { RefundCasesUseCases } from '../refunds/refund-cases.usecases';
+import { RefundBankInput } from '../../../domain/rules/refund-rules';
 
 const OCCUPIED_STATUSES: AppointmentStatus[] = ['confirmed', 'pending_payment'];
 
@@ -49,6 +51,7 @@ export class BookingUseCases {
     private readonly uow: UnitOfWork,
     private readonly gateway: PaymentGatewayProvider,
     private readonly notifications?: NotificationsUseCases,
+    private readonly refundCases?: RefundCasesUseCases,
   ) {}
 
   async createAppointment(input: {
@@ -430,6 +433,8 @@ export class BookingUseCases {
     actor: string;
     /** Si se indica, la cita debe pertenecer a este profesional (cancelación desde su agenda). */
     professionalId?: string;
+    /** Datos bancarios opcionales del formulario de devolución; se cifran en el caso. */
+    bank?: RefundBankInput;
   }): Promise<Appointment> {
     const appointment = await this.repos.appointments.findById(input.tenantId, input.appointmentId);
     if (!appointment) throw new NotFoundError('Appointment', input.appointmentId);
@@ -514,6 +519,17 @@ export class BookingUseCases {
           },
           input.actor,
         );
+      });
+    }
+
+    if (this.refundCases && decision.refundAmount > 0) {
+      await this.refundCases.createCancellationCase({
+        appointment,
+        tenant,
+        decision,
+        reason: input.reason,
+        bank: input.bank,
+        actor: input.actor,
       });
     }
 

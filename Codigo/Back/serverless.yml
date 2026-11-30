@@ -8,6 +8,13 @@ provider:
   runtime: nodejs22.x
   region: us-east-1
   stage: prod
+  # Secreto de producción: la Lambda lo lee en arranque (runtime.ts → loadSecrets).
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action: secretsmanager:GetSecretValue
+          Resource: arn:aws:secretsmanager:us-east-1:863741480111:secret:reserwaya/prod/env-IyQo2O
   environment:
     NODE_ENV: production
     MONGODB_URI: ${env:MONGODB_URI}
@@ -32,6 +39,8 @@ provider:
     PAYMENT_SESSION_SECRET: ${env:PAYMENT_SESSION_SECRET, 'dev-reservaya-payment-session-secret'}
     # Cifra de datos de registro (AES-256-GCM). Obligatoria en producción.
     REGISTRATION_ENCRYPTION_KEY: ${env:REGISTRATION_ENCRYPTION_KEY}
+    # Cifra de banco/cuenta en casos de devolución. Obligatoria en producción.
+    BANK_ENCRYPTION_KEY: ${env:BANK_ENCRYPTION_KEY}
     # Secreto del webhook de pago demo; sin fallback para no dejarlo abierto.
     DEMO_WEBHOOK_SECRET: ${env:DEMO_WEBHOOK_SECRET}
     WHATSAPP_PROVIDER: ${env:WHATSAPP_PROVIDER, 'mock'}

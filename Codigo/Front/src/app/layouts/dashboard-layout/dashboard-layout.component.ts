@@ -459,6 +459,7 @@ const MENU: Record<PanelId, MenuLink[]> = {
     { label: 'dashboard.menu_personalization', route: '/app/owner/personalizacion', icon: 'palette' },
     { label: 'dashboard.menu_appointments', route: '/app/owner/citas', icon: 'event_note' },
     { label: 'dashboard.menu_payments', route: '/app/owner/pagos', icon: 'payments' },
+    { label: 'dashboard.menu_refunds', route: '/app/owner/refunds', icon: 'account_balance_wallet' },
     { label: 'dashboard.menu_services', route: '/app/owner/services', icon: 'content_cut' },
     { label: 'dashboard.menu_professionals', route: '/app/owner/professionals', icon: 'groups' },
     { label: 'dashboard.menu_reports', route: '/app/owner/reports', icon: 'assessment' },

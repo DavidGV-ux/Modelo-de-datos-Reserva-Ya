@@ -107,6 +107,12 @@ export const routes: Routes = [
           import('./features/owner/pages/appointments/appointments.page').then((m) => m.OwnerAppointmentsPage),
       },
       {
+        path: 'owner/refunds',
+        canActivate: [requireRoles([USER_ROLES.OWNER])],
+        loadComponent: () =>
+          import('./features/owner/pages/refunds/refunds.page').then((m) => m.OwnerRefundsPage),
+      },
+      {
         path: 'owner/pagos',
         canActivate: [requireRoles([USER_ROLES.OWNER])],
         loadComponent: () =>
@@ -148,6 +154,12 @@ export const routes: Routes = [
           import('./features/client/pages/my-reservations/my-reservations.page').then(
             (m) => m.ClientMyReservationsPage,
           ),
+      },
+      {
+        path: 'admin/tenants/:tenantId/refunds',
+        canActivate: [requireRoles([USER_ROLES.ADMIN])],
+        loadComponent: () =>
+          import('./features/admin/pages/refunds/refunds.page').then((m) => m.AdminRefundsPage),
       },
       {
         path: 'admin/tenants/:tenantId',

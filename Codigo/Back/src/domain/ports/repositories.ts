@@ -7,6 +7,7 @@ import { Plan, Tenant, TenantLifecycleRequest, TenantLifecycleStatus } from '../
 import { PlatformUser, TenantUser } from '../entities/notifications';
 import { UserProfile } from '../entities/profile';
 import { PendingRegistration } from '../entities/pending-registration';
+import { RefundCase } from '../entities/refund-cases';
 import { AppointmentStatus, NotificationChannel, NotificationType, SlotOccupation } from '../entities/types';
 
 export interface Page<T> {
@@ -181,6 +182,20 @@ export interface PaymentTransactionRepository {
       actor?: string;
     },
   ): Promise<PaymentTransaction>;
+}
+
+export interface RefundCaseRepository {
+  findById(tenantId: string, id: string): Promise<RefundCase | null>;
+  findByAppointment(tenantId: string, appointmentId: string): Promise<RefundCase[]>;
+  listByTenant(tenantId: string): Promise<RefundCase[]>;
+  create(refundCase: RefundCase, actor: string): Promise<RefundCase>;
+  update(
+    tenantId: string,
+    id: string,
+    expectedVersion: number,
+    patch: Partial<Omit<RefundCase, 'id' | 'tenantId' | 'version'>>,
+    actor: string,
+  ): Promise<RefundCase>;
 }
 
 export interface LedgerRepository {

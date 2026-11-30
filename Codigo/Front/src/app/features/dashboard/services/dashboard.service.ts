@@ -52,6 +52,45 @@ export interface OwnerAppointmentsResult {
   rows: OwnerAppointmentRow[];
 }
 
+export interface RefundEvidence {
+  name: string;
+  contentType: string;
+  dataUrl: string;
+  size: number;
+  uploadedBy: 'client' | 'owner';
+  createdAt: string;
+}
+
+export interface RefundCase {
+  id: string;
+  tenantId: string;
+  appointmentId: string;
+  category: 'cancellation' | 'study';
+  status: 'pending' | 'approved' | 'refunded' | 'rejected';
+  amount: number;
+  currency: string;
+  reason?: string;
+  clientMessage?: string;
+  ownerResponse?: string;
+  evidence: RefundEvidence[];
+  client: { name: string; email?: string; phone?: string };
+  serviceName: string;
+  startTime: string;
+  paymentReference?: string;
+  adminNote?: string;
+  refundReference?: string;
+  decidedAt?: string;
+  createdAt: string;
+  bankAccountLast4?: string;
+  bank?: { bankName: string; accountNumber: string };
+}
+
+export interface RefundCasePayload {
+  message?: string;
+  evidence?: Array<{ name: string; contentType: string; dataUrl: string }>;
+  bank?: { bankName: string; accountNumber: string };
+}
+
 export interface AdminTenantRow {
   tenantId: string;
   slug: string;
@@ -658,6 +697,68 @@ export class DashboardService {
     const query = from && to ? `?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}` : '';
     if (environment.useMockBackend) return of({ tenant: { name: '' }, rows: [] });
     return this.api.get<AdminTenantTransactions>(`/admin/tenants/${tenantId}/transactions${query}`);
+  }
+
+  createStudyRefund(
+    tenantId: string,
+    appointmentId: string,
+    payload: RefundCasePayload,
+  ): Observable<RefundCase> {
+    return this.api.post<RefundCase>(
+      `/public/${tenantId}/appointments/${appointmentId}/refunds`,
+      payload,
+      tenantId,
+    );
+  }
+
+  cancelWithRefund(
+    tenantId: string,
+    appointmentId: string,
+    payload: RefundCasePayload,
+  ): Observable<Appointment> {
+    return this.api
+      .post<BackendAppointment>(
+        `/public/${tenantId}/appointments/${appointmentId}/cancel`,
+        payload,
+        tenantId,
+      )
+      .pipe(map(mapAppointment));
+  }
+
+  ownerRefundCases(tenantId: string): Observable<RefundCase[]> {
+    return this.api.get<RefundCase[]>(`/owner/${tenantId}/refund-cases`, tenantId);
+  }
+
+  ownerRefundResponse(
+    tenantId: string,
+    caseId: string,
+    payload: RefundCasePayload,
+  ): Observable<RefundCase> {
+    return this.api.post<RefundCase>(
+      `/owner/${tenantId}/refund-cases/${caseId}/response`,
+      payload,
+      tenantId,
+    );
+  }
+
+  adminRefundCases(tenantId: string): Observable<RefundCase[]> {
+    return this.api.get<RefundCase[]>(`/admin/tenants/${tenantId}/refund-cases`);
+  }
+
+  adminRefundCase(tenantId: string, caseId: string): Observable<RefundCase> {
+    return this.api.get<RefundCase>(`/admin/tenants/${tenantId}/refund-cases/${caseId}`);
+  }
+
+  adminRefundDecision(
+    tenantId: string,
+    caseId: string,
+    approve: boolean,
+    note?: string,
+  ): Observable<RefundCase> {
+    return this.api.post<RefundCase>(
+      `/admin/tenants/${tenantId}/refund-cases/${caseId}/decision`,
+      { approve, note },
+    );
   }
 
   private mockOverview(): OwnerOverview {
