@@ -140,6 +140,17 @@ test('confirma la cancelación y reporta la devolución al método original', as
   assert.equal(store.get(PHONE).context, undefined);
 });
 
+test('un dueño del negocio también cancela sus citas desde WhatsApp', async () => {
+  store.get(PHONE).role = 'owner';
+
+  await send('mis reservas');
+  await send('cancelar 1');
+  await send('sí');
+
+  assert.equal(cancelled.length, 1);
+  assert.match(sent.at(-1), /cancelé tu cita/);
+});
+
 test('fuera de la ventana no cancela y deriva la devolución con estudio a la plataforma', async () => {
   reservaYaApi.cancelAppointmentByBot = async () => {
     const err = new Error('fuera de ventana');
@@ -153,6 +164,21 @@ test('fuera de la ventana no cancela y deriva la devolución con estudio a la pl
 
   assert.match(sent.at(-1), /devolución con estudio.*plataforma/);
   assert.equal(store.get(PHONE).context, undefined);
+});
+
+test('una cita ajena indica que no aparece con el número y no muestra el error genérico', async () => {
+  reservaYaApi.cancelAppointmentByBot = async () => {
+    const err = new Error('forbidden');
+    err.response = { data: { error: { code: 'FORBIDDEN' } } };
+    throw err;
+  };
+
+  await send('mis reservas');
+  await send('cancelar 1');
+  await send('sí');
+
+  assert.match(sent.at(-1), /No encontré esa cita con tu número/);
+  assert.doesNotMatch(sent.at(-1), /No pudimos cancelar la cita/);
 });
 
 test('pedir mis reservas durante la confirmación vuelve a listar sin cancelar', async () => {
