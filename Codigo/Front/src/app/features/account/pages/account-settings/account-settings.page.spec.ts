@@ -1,6 +1,6 @@
 import { MatSnackBar } from '@angular/material/snack-bar';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
@@ -63,6 +63,22 @@ describe('AccountSettingsPage — panel independiente de datos', () => {
       expect.objectContaining({ name: 'Ana Perez', email: 'ana@test.com' }),
     );
     expect(startPhoneChange).not.toHaveBeenCalled();
+    fixture.destroy();
+  });
+
+  it('con ?verify=1 inicia la verificación del número del perfil sin esperar un cambio', async () => {
+    TestBed.overrideProvider(ActivatedRoute, {
+      useValue: { snapshot: { queryParamMap: convertToParamMap({ verify: '1' }) } },
+    });
+    const fixture = TestBed.createComponent(AccountSettingsPage);
+    fixture.detectChanges();
+
+    const page = fixture.componentInstance as any;
+    await page.ngOnInit();
+
+    expect(startPhoneChange).toHaveBeenCalledWith(originalPhone);
+    expect(page.verifying()).toBe(true);
+    expect(page.verificationToken()).toBe('RY-abcdef123456');
     fixture.destroy();
   });
 

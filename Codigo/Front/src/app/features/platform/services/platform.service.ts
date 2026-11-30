@@ -51,7 +51,19 @@ export interface UserProfile {
   city: string;
   name?: string;
   email?: string;
+  phoneVerified?: boolean;
   inviteSentAt?: string;
+}
+
+export interface ProfessionalInvitation {
+  id: string;
+  tenantId: string;
+  businessName: string;
+  email: string;
+  name: string;
+  title?: string;
+  status: 'pending' | 'accepted' | 'rejected';
+  createdAt: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -130,6 +142,7 @@ export class PlatformService {
     tenantId: string,
     payload: {
       name: string;
+      lastName?: string;
       email: string;
       title?: string;
       serviceIds: string[];
@@ -152,6 +165,18 @@ export class PlatformService {
       });
     }
     return this.api.post(`/owner/${tenantId}/professionals/invite`, payload, tenantId);
+  }
+
+  /** Bandeja de invitaciones a ser profesional de un negocio. */
+  invitations(): Observable<ProfessionalInvitation[]> {
+    if (environment.useMockBackend) return of([]);
+    return this.api
+      .get<{ invitations: ProfessionalInvitation[] }>('/me/invitations')
+      .pipe(map((r) => r.invitations));
+  }
+
+  respondInvitation(id: string, accept: boolean): Observable<{ tenantId: string; status: string }> {
+    return this.api.post(`/me/invitations/${encodeURIComponent(id)}/respond`, { accept });
   }
 
   /** Perfil complementario del usuario (teléfono + ciudad), usado por WhatsApp. */

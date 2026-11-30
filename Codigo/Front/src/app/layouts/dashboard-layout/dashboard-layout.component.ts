@@ -479,5 +479,6 @@ const MENU: Record<PanelId, MenuLink[]> = {
 
 /** Acciones disponibles para cualquier perfil autenticado. */
 const COMMON_MENU: MenuLink[] = [
+  { label: 'inbox.title', route: '/app/invitaciones', icon: 'mail' },
   { label: 'landing.cta_own_business', route: '/crear-negocio', icon: 'add_business' },
 ];

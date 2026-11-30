@@ -12,6 +12,7 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { PlatformService } from '../../services/platform.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 
 type CountryOption = { isoCode: string; name: string; phonecode: string; flag: string };
 
@@ -75,6 +76,21 @@ async function loadCities(countryIso: string): Promise<string[]> {
     <form [formGroup]="form" (submit)="submit()">
       <mat-dialog-content class="profile">
         <p class="profile__note">{{ 'profile.note' | translate }}</p>
+
+        <mat-form-field appearance="outline" class="profile__field">
+          <mat-label>{{ 'auth.register.first_name_label' | translate }}</mat-label>
+          <input matInput formControlName="firstName" autocomplete="given-name" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="profile__field">
+          <mat-label>{{ 'auth.register.last_name_label' | translate }}</mat-label>
+          <input matInput formControlName="lastName" autocomplete="family-name" />
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" class="profile__field">
+          <mat-label>{{ 'auth.register.email_label' | translate }}</mat-label>
+          <input matInput type="email" formControlName="email" autocomplete="email" />
+        </mat-form-field>
 
         <mat-form-field appearance="outline" class="profile__field">
           <mat-label>{{ 'profile.phone_country_label' | translate }}</mat-label>
@@ -197,6 +213,18 @@ export class CompleteProfileDialog {
   });
 
   protected readonly form = new FormGroup({
+    firstName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2)],
+    }),
+    lastName: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.minLength(2)],
+    }),
+    email: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.email],
+    }),
     phoneCountry: new FormControl('CO', { nonNullable: true }),
     phone: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     cityCountry: new FormControl('CO', { nonNullable: true }),
@@ -209,12 +237,20 @@ export class CompleteProfileDialog {
   );
 
   private readonly platform = inject(PlatformService);
+  private readonly auth = inject(AuthService);
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
   private readonly destroy = inject(DestroyRef);
   private readonly dialogRef = inject(MatDialogRef<CompleteProfileDialog>);
 
   constructor() {
+    const session = this.auth.session();
+    const names = (session?.name ?? '').trim().split(/\s+/);
+    this.form.patchValue({
+      firstName: names[0] ?? '',
+      lastName: names.slice(1).join(' ') || names[0] || '',
+      email: session?.email ?? '',
+    });
     void this.init();
     this.form.controls.phone.valueChanges
       .pipe(takeUntilDestroyed(this.destroy))
@@ -302,8 +338,16 @@ export class CompleteProfileDialog {
       return;
     }
 
+    const value = this.form.getRawValue();
     this.submitting.set(true);
-    this.platform.saveMeProfile({ phone, city }).subscribe({
+    this.platform
+      .saveMeProfile({
+        phone,
+        city,
+        name: `${value.firstName.trim()} ${value.lastName.trim()}`,
+        email: value.email.trim(),
+      })
+      .subscribe({
       next: () => {
         this.submitting.set(false);
         this.dialogRef.close(true);

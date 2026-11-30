@@ -416,9 +416,19 @@ export class PlatformLayout {
   private checkProfile(): void {
     this.platform.meProfile().subscribe({
       next: (profile) => {
-        // Tras el registro pedimos teléfono + ciudad (habilita el WhatsApp de ReservaYa).
+        // El invitado con clave temporal no tiene perfil: completa sus datos y
+        // pasa por la misma verificación de WhatsApp que un registro normal.
         if (!profile?.phone || !profile?.city) {
-          this.dialog.open(CompleteProfileDialog, { width: '460px', maxWidth: '92vw' });
+          this.dialog
+            .open(CompleteProfileDialog, { width: '460px', maxWidth: '92vw' })
+            .afterClosed()
+            .subscribe((done) => {
+              if (done) void this.router.navigate(['/cuenta'], { queryParams: { verify: 1 } });
+            });
+          return;
+        }
+        if (profile.phoneVerified === false) {
+          void this.router.navigate(['/cuenta'], { queryParams: { verify: 1 } });
         }
       },
       error: () => {

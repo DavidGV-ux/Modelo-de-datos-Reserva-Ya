@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
@@ -212,12 +212,14 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
   private readonly platform = inject(PlatformService);
+  private readonly route = inject(ActivatedRoute);
   private readonly translate = inject(TranslateService);
   private readonly snack = inject(MatSnackBar);
 
   private readonly botPhone = '573123054870';
   private pollInterval: ReturnType<typeof setInterval> | null = null;
   private polling = false;
+  private autoVerifyStarted = false;
 
   protected readonly form = this.fb.nonNullable.group({
     name: [''],
@@ -250,6 +252,19 @@ export class AccountSettingsPage implements OnInit, OnDestroy {
       phone: profile?.phone ?? '',
       city: profile?.city ?? '',
     });
+    if (
+      this.route.snapshot.queryParamMap.get('verify') === '1' &&
+      profile?.phone &&
+      profile.phoneVerified !== true &&
+      !this.autoVerifyStarted
+    ) {
+      this.autoVerifyStarted = true;
+      const started = await firstValueFrom(this.platform.startPhoneChange(profile.phone));
+      this.pendingId.set(started.id);
+      this.verificationToken.set(started.verificationToken);
+      this.verifying.set(true);
+      this.startPolling();
+    }
   }
 
   ngOnDestroy(): void {
