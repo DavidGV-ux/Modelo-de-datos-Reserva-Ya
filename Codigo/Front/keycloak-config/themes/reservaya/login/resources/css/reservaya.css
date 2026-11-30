@@ -361,6 +361,16 @@ html, body {
 .ry-otp__glyph { color: var(--ry-primary); }
 .ry-otp__radio { accent-color: var(--ry-primary); }
 
+.ry-password-policy {
+  font-size: 13px;
+  color: var(--ry-text-muted, var(--ry-text));
+}
+
+.ry-password-policy ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
 /* Responsive */
 @media (max-width: 480px) {
   .ry-card { padding: 22px 18px 18px !important; }
