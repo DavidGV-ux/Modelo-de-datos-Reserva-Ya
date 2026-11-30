@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ReservaYa · Pitch de ventas</title>
+<style>
+  :root {
+    --ink: #0b2b24;
+    --muted: #58736b;
+    --green: #0f9f6e;
+    --green-dark: #087654;
+    --cyan: #0aa5b5;
+    --bg: #f3f8f5;
+    --card: #ffffff;
+    --line: #d9e9e2;
+    --soft: #eaf5ef;
+    --shadow: 0 18px 48px rgba(11, 43, 36, .09);
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 12% 8%, rgba(10,165,181,.10), transparent 34%),
+      radial-gradient(circle at 88% 92%, rgba(15,159,110,.12), transparent 38%),
+      var(--bg);
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    overflow: hidden;
+  }
+  button { font: inherit; cursor: pointer; }
+  .progress { position: fixed; top: 0; left: 0; right: 0; height: 4px; background: rgba(11,43,36,.07); z-index: 50; }
+  .progress span { display: block; height: 100%; width: 6%; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width .25s ease; }
+  .topbar {
+    position: fixed; top: 4px; left: 0; right: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px clamp(16px, 4vw, 48px);
+    background: linear-gradient(to bottom, rgba(243,248,245,.95), rgba(243,248,245,0));
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; letter-spacing: -.02em; font-size: 18px; }
+  .brand small { font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: 0; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: linear-gradient(135deg, var(--green), var(--cyan)); box-shadow: 0 0 0 5px rgba(15,159,110,.12); }
+  .controls { display: flex; align-items: center; gap: 8px; }
+  .controls button {
+    border: 1px solid var(--line); background: rgba(255,255,255,.86); color: var(--ink);
+    border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 650;
+    transition: border-color .15s, background .15s, transform .15s;
+  }
+  .controls button:hover { border-color: var(--green); background: #fff; transform: translateY(-1px); }
+  .controls button:focus-visible, .shot img:focus-visible { outline: 3px solid rgba(10,165,181,.45); outline-offset: 3px; }
+  .counter { font-variant-numeric: tabular-nums; color: var(--muted); font-size: 13px; min-width: 68px; text-align: center; }
+  .deck { height: 100%; display: grid; place-items: center; padding: 72px clamp(18px, 5vw, 72px) 64px; }
+  .slide { display: none; width: min(1160px, 100%); max-height: calc(100vh - 136px); overflow: auto; scrollbar-width: none; padding: 2px; }
+  .slide::-webkit-scrollbar { display: none; }
+  .slide.active { display: block; animation: enter .28s ease both; }
+  @keyframes enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .kicker { display: flex; align-items: center; gap: 12px; color: var(--green-dark); font-size: 12px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; margin-bottom: 12px; }
+  .voice { background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 10px; letter-spacing: .08em; font-size: 10px; }
+  h1, h2, h3, p { margin-top: 0; }
+  h1 { font-size: clamp(2.4rem, 6vw, 5rem); line-height: 1.02; letter-spacing: -.045em; margin-bottom: 22px; }
+  h2 { font-size: clamp(1.8rem, 4.2vw, 3.3rem); line-height: 1.08; letter-spacing: -.035em; margin-bottom: 18px; }
+  h3 { font-size: 17px; letter-spacing: -.01em; margin-bottom: 8px; }
+  .lead { font-size: clamp(1rem, 2vw, 1.35rem); line-height: 1.5; color: var(--muted); max-width: 860px; }
+  .punch { font-size: clamp(1.05rem, 2.3vw, 1.6rem); line-height: 1.35; font-weight: 750; letter-spacing: -.02em; margin-top: 20px; max-width: 1000px; }
+  .accent { color: var(--green-dark); }
+  .source { font-size: 11px; color: var(--muted); margin-top: 14px; line-height: 1.4; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .chip { border: 1px solid var(--line); background: rgba(255,255,255,.72); border-radius: 999px; padding: 8px 14px; font-size: 13px; font-weight: 650; color: var(--muted); }
+  .grid { display: grid; gap: 14px; }
+  .two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 20px; box-shadow: var(--shadow); }
+  .card p { color: var(--muted); font-size: 14px; line-height: 1.45; margin: 0; }
+  .card .num { color: var(--cyan); font-size: 12px; font-weight: 800; letter-spacing: .12em; display: block; margin-bottom: 12px; }
+  .big { font-size: clamp(2rem, 5vw, 3.6rem); font-weight: 850; letter-spacing: -.05em; line-height: 1; color: var(--green-dark); margin-bottom: 8px; }
+  .stat-card { text-align: left; }
+  .stat-card p { font-size: 13px; }
+  .shots { display: grid; gap: 12px; }
+  .shots.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shots.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .shot { margin: 0; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 8px; box-shadow: var(--shadow); overflow: hidden; }
+  .shot img { display: block; width: 100%; height: clamp(180px, 40vh, 430px); object-fit: cover; object-position: top center; border-radius: 10px; cursor: zoom-in; background: #fff; }
+  .shots.three .shot img { height: clamp(150px, 30vh, 300px); }
+  .shot figcaption { padding: 10px 6px 4px; font-size: 12px; color: var(--muted); font-weight: 650; }
+  .shot figcaption b { color: var(--ink); }
+  .shot.code-wide img { height: 100px; object-fit: cover; object-position: top left; }
+  .slide.evidence .shot img { height: clamp(130px, 22vh, 210px); }
+  .slide.evidence .shot.code-wide img { height: 100px; }
+  .flow { display: flex; align-items: stretch; gap: 10px; flex-wrap: wrap; }
+  .flow-step { flex: 1 1 170px; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; box-shadow: var(--shadow); }
+  .flow-step strong { display: block; font-size: 14px; margin-bottom: 5px; }
+  .flow-step span { font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .arrow { align-self: center; color: var(--green); font-size: 20px; font-weight: 800; }
+  .code { display: inline-flex; align-items: center; border-radius: 10px; background: rgba(11,43,36,.92); color: #d8f7e9; padding: 12px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; margin-top: 16px; }
+  .split { display: grid; grid-template-columns: 1.1fr .9fr; gap: 18px; align-items: center; }
+  .quote { border-left: 5px solid var(--green); padding: 8px 0 8px 22px; font-size: clamp(1.4rem, 3.2vw, 2.5rem); line-height: 1.24; letter-spacing: -.035em; font-weight: 760; max-width: 1000px; }
+  .who { display: flex; gap: 12px 20px; flex-wrap: wrap; margin-top: 22px; }
+  .who div { font-size: 13px; color: var(--muted); }
+  .who b { color: var(--ink); }
+  .note { display: none; margin-top: 18px; padding: 12px 16px; border-radius: 12px; background: var(--soft); color: var(--green-dark); font-size: 13px; line-height: 1.45; }
+  body.notes .note { display: block; }
+  .hint { position: fixed; bottom: 12px; left: 0; right: 0; text-align: center; color: var(--muted); font-size: 11px; z-index: 30; }
+  dialog { border: 0; padding: 0; background: transparent; max-width: 94vw; max-height: 94vh; }
+  dialog::backdrop { background: rgba(5, 24, 19, .86); }
+  dialog img { display: block; max-width: 92vw; max-height: 86vh; border-radius: 12px; box-shadow: 0 24px 80px rgba(0,0,0,.45); }
+  dialog button { position: absolute; top: 8px; right: 8px; border: 0; border-radius: 50%; width: 34px; height: 34px; background: #fff; font-size: 18px; }
+  @media (max-width: 760px) {
+    .five, .four, .three, .two, .shots.three, .shots.two, .split { grid-template-columns: 1fr; }
+    .deck { padding: 80px 16px 56px; place-items: start center; }
+    .slide { max-height: calc(100vh - 140px); }
+    .shot img, .shots.three .shot img { height: 210px; }
+    .slide.evidence .shot img, .slide.evidence .shot.code-wide img { height: 150px; }
+    .controls button { padding: 6px 9px; font-size: 12px; }
+    .brand small { display: none; }
+  }
+  @media print {
+    @page { size: 16in 9in; margin: .35in; }
+    body { overflow: visible; background: #fff; }
+    .progress, .topbar, .hint, .note, dialog { display: none !important; }
+    .deck { display: block; height: auto; padding: 0; }
+    .slide { display: block !important; max-height: none; overflow: visible; page-break-after: always; break-after: page; border: 1px solid var(--line); border-radius: 16px; padding: 32px; margin-bottom: 24px; box-shadow: none; }
+    .slide:last-child { page-break-after: auto; break-after: auto; }
+    .shot img { height: 3.2in; }
+    h1 { font-size: 3.2rem; }
+    h2 { font-size: 2.3rem; }
+  }
+</style>
+</head>
+<body>
+<div class="progress" aria-hidden="true"><span id="bar"></span></div>
+<header class="topbar">
+  <div class="brand"><span class="dot"></span> ReservaYa <small>pitch de ventas · 2026</small></div>
+  <div class="controls" role="navigation" aria-label="Navegación de diapositivas">
+    <button id="prev" type="button" aria-label="Diapositiva anterior">←</button>
+    <span class="counter" id="counter">01 / 16</span>
+    <button id="next" type="button" aria-label="Diapositiva siguiente">→</button>
+    <button id="notes" type="button" aria-pressed="false">Notas</button>
+    <button id="full" type="button">Pantalla</button>
+    <button id="print" type="button">Imprimir</button>
+  </div>
+</header>
+
+<main class="deck" id="deck">
+
+  <section class="slide active" data-title="Portada">
+    <div class="kicker">ReservaYa · una historia real <span class="voice">David · Scrum e integración</span></div>
+    <h1>Detrás de cada cita<br />hay un negocio <span class="accent">esperando.</span></h1>
+    <p class="lead">ReservaYa convierte un mensaje suelto en una cita segura: con dueño, con horario y con pago. Creado por cinco personas, ya funcionando con negocios reales.</p>
+    <div class="chips"><span class="chip">Web + WhatsApp</span><span class="chip">Pago integrado</span><span class="chip">Multi-tenant</span><span class="chip">Desplegado en AWS</span></div>
+    <p class="punch">David G. · Scrum e integración &nbsp;·&nbsp; con Daniel, Ginna, Fernando y Cesar</p>
+    <div class="note">Apertura (0:00–0:55). Tonada humana: no arrancar con tecnología. "Detrás de cada cita hay alguien esperando".</div>
+  </section>
+
+  <section class="slide" data-title="El negocio real">
+    <div class="kicker">01 · Por qué importa <span class="voice">David</span></div>
+    <h2>El 99% de la economía no sale en la portada</h2>
+    <div class="grid three">
+      <div class="card stat-card"><div class="big">99%</div><p>de las empresas en Colombia son micro, pequeñas y medianas.</p></div>
+      <div class="card stat-card"><div class="big">2 de cada 3</div><p>empleos en Colombia vienen de esos negocios.</p></div>
+      <div class="card stat-card"><div class="big">+90%</div><p>de las empresas en el mundo también son pequeñas.</p></div>
+    </div>
+    <p class="lead" style="margin-top:18px">Están en cada esquina: la barbería, el spa, el consultorio, el taller. Casi todos tienen algo valioso que ofrecer. Casi ninguno tiene una forma fácil de que alguien lo encuentre y le reserve.</p>
+    <p class="punch">Si ese negocio no aparece bien, no pierde un clic: <span class="accent">pierde una persona que lo necesitaba.</span></p>
+    <p class="source">Fuentes: Confecámaras / DANE (Colombia: mipymes y empleo; 297.475 empresas nuevas creadas en 2024). IFC – Banco Mundial (mundo: más del 90% de firmas, cerca del 70% del empleo y 50% del PIB).</p>
+    <div class="note">Necesidad social (0:55–2:15). No leer las cifras como un informe: usarlas para decir "son millones de personas, no un caso de estudio".</div>
+  </section>
+
+  <section class="slide" data-title="El problema">
+    <div class="kicker">02 · Lo que pasa mientras tanto <span class="voice">David</span></div>
+    <h2>Una cita que empieza en un chat y termina en duda</h2>
+    <div class="flow">
+      <div class="flow-step"><strong>El cliente escribe</strong><span>"¿Hay hora mañana?" — y espera respuesta.</span></div>
+      <div class="arrow">→</div>
+      <div class="flow-step"><strong>Dos confirman</strong><span>Nadie sabe quién se quedó con el espacio.</span></div>
+      <div class="arrow">→</div>
+      <div class="flow-step"><strong>Llega el día</strong><span>A veces no aparece nadie. El hueco ya no vuelve.</span></div>
+    </div>
+    <div class="grid three" style="margin-top:16px">
+      <div class="card"><h3>Doble reserva</h3><p>Dos personas, el mismo hora. La agenda miente.</p></div>
+      <div class="card"><h3>No-show</h3><p>Un hueco vacío cuesta lo mismo que una cita perdida.</p></div>
+      <div class="card"><h3>Sin memoria</h3><p>El dueño no ve quién volvió, ni qué día se le llena.</p></div>
+    </div>
+    <p class="punch">El problema nunca fue agendar. <span class="accent">Fue agendar sin garantías.</span></p>
+    <div class="note">Necesidad (2:15–3:15). Contarlo como una escena cotidiana, no como una lista de fallos técnicos.</div>
+  </section>
+
+  <section class="slide" data-title="Promesa">
+    <div class="kicker">03 · Nuestra promesa <span class="voice">David</span></div>
+    <h2>Tres cosas que una cita debería dar por sentado</h2>
+    <div class="grid three">
+      <div class="card"><span class="num">01</span><h3>Que tu hora existe</h3><p>No un "creo que sí". Un espacio que es tuyo desde que confirmas.</p></div>
+      <div class="card"><span class="num">02</span><h3>Que hay alguien detrás</h3><p>Con cuenta, historial y avisos. No un número perdido en un chat.</p></div>
+      <div class="card"><span class="num">03</span><h3>Que el anticipo cuida el hueco</h3><p>Si no se confirma a tiempo, el espacio vuelve para otro cliente.</p></div>
+    </div>
+    <p class="punch">Cuando esas tres cosas pasan, <span class="accent">el dueño deja de adivinar.</span></p>
+    <div class="note">Tesis (3:15–4:00). "Una reserva es una transacción, no un mensaje" dicho una sola vez, con calma.</div>
+  </section>
+
+  <section class="slide" data-title="Plataforma real">
+    <div class="kicker">04 · El producto <span class="voice">Daniel · Frontend</span></div>
+    <h2>Una puerta de entrada para todos</h2>
+    <div class="shots two">
+      <figure class="shot"><img src="assets/pitch-01-plataforma.png" alt="Pantalla principal de ReservaYa" /><figcaption><b>Portada</b> · cualquiera puede entrar</figcaption></figure>
+      <figure class="shot"><img src="assets/pitch-02-directorio.png" alt="Directorio público de negocios" /><figcaption><b>Directorio</b> · negocios reales conectados</figcaption></figure>
+    </div>
+    <p class="punch">No es una web bonita: <span class="accent">es un lugar donde un negocio puede ser encontrado.</span></p>
+    <div class="note">Demo (4:00–4:50). Daniel muestra capturas reales de producción. No hablar de framework aquí.</div>
+  </section>
+
+  <section class="slide" data-title="Tenant y marca">
+    <div class="kicker">05 · Cada negocio es único <span class="voice">Daniel</span></div>
+    <h2>Tu negocio, con tu nombre y tu color</h2>
+    <div class="shots two">
+      <figure class="shot"><img src="assets/pitch-03-tenant-home.png" alt="Página pública del tenant Barbería Estilo Sogamoso" /><figcaption><b>barberia-estilo-sogamoso</b> · su página pública</figcaption></figure>
+      <figure class="shot"><img src="assets/pitch-04-servicios.png" alt="Catálogo de servicios del tenant" /><figcaption><b>Catálogo</b> · servicios, profesionales y precios</figcaption></figure>
+    </div>
+    <div class="chips"><span class="chip">Slug propio</span><span class="chip">Marca y color propios</span><span class="chip">Moneda e idioma propios</span></div>
+    <p class="punch">El tenant no es una ficha: <span class="accent">es la vitrina que el dueño puede llamar suya.</span></p>
+    <div class="note">Demo (4:50–5:30). El dueño conserva su identidad; ReservaYa le da el escaparate y la infraestructura.</div>
+  </section>
+
+  <section class="slide" data-title="Flujo de reserva">
+    <div class="kicker">06 · De la intención a la cita <span class="voice">Daniel</span></div>
+    <h2>De "quiero venir" a "ya tengo cita"</h2>
+    <div class="shots three">
+      <figure class="shot"><img src="assets/pitch-05-reserva-gate.png" alt="Aviso que pide cuenta antes de reservar" /><figcaption><b>1 · Cuenta</b> · la cita tiene dueño</figcaption></figure>
+      <figure class="shot"><img src="assets/pitch-06-registro.png" alt="Formulario de creación de cuenta" /><figcaption><b>2 · Registro</b> · vuelve a su reserva</figcaption></figure>
+      <figure class="shot"><img src="assets/pitch-07-reserva-wizard.png" alt="Asistente de reserva con servicio, horario, datos y pago" /><figcaption><b>3 · Reserva</b> · servicio, hora y pago</figcaption></figure>
+    </div>
+    <p class="punch">Cuatro pasos y una tranquilidad: <span class="accent">el cliente vuelve exactamente donde se quedó.</span></p>
+    <div class="note">Demo (5:30–6:15). Si preguntan por la cuenta: permite historial, cobro y avisos. Retorno de un solo uso, 30 min.</div>
+  </section>
+
+  <section class="slide" data-title="Anti-cruce">
+    <div class="kicker">07 · La regla que evita el enredo <span class="voice">David</span></div>
+    <h2>Dos personas, el mismo minuto. Solo una se queda con la hora.</h2>
+    <div class="flow">
+      <div class="flow-step"><strong>Cliente A</strong><span>pide las 10:30</span></div>
+      <div class="arrow">+</div>
+      <div class="flow-step"><strong>Cliente B</strong><span>pide las 10:30</span></div>
+      <div class="arrow">→</div>
+      <div class="flow-step"><strong>Una regla clara</strong><span>negocio + profesional + hora</span></div>
+      <div class="arrow">→</div>
+      <div class="flow-step"><strong>Uno gana</strong><span>el otro ve "no disponible"</span></div>
+    </div>
+    <div class="code">UNIQUE (tenant_id, professional_id, slot_start)</div>
+    <p class="punch">La agenda deja de ser una conversación <span class="accent">y pasa a ser una regla.</span></p>
+    <div class="note">Anti-cruce (6:15–6:55). Explicar sin jerga; la evidencia está en la siguiente diapositiva.</div>
+  </section>
+
+  <section class="slide evidence" data-title="Evidencia anti-cruce">
+    <div class="kicker">08 · No lo decimos, se ve <span class="voice">David</span></div>
+    <h2>El hueco que no aparece es una doble reserva que no ocurrió</h2>
+    <div class="shots two">
+      <figure class="shot"><img src="assets/pitch-10-slots-disponibles.png" alt="Selector de horarios con huecos ocupados que no se ofrecen" /><figcaption><b>Interfaz real</b> · 09:45–11:00 no se ofrece</figcaption></figure>
+      <figure class="shot"><img src="assets/pitch-11-api-booked.png" alt="Respuesta real de la API con horarios marcados como booked" /><figcaption><b>API real</b> · 6 huecos <code>booked</code></figcaption></figure>
+    </div>
+    <figure class="shot code-wide" style="margin-top:12px">
+      <img src="assets/pitch-12-indice-unico.png" alt="Fragmento del código con el índice único y la conversión a conflicto 409" />
+      <figcaption><b>Código real</b> · índice único → 409 · clic para ampliar</figcaption>
+    </figure>
+    <div class="note">Evidencia (6:55–7:30). Capturas reales del 30/11. No son montajes: interfaz, API y código del repositorio.</div>
+  </section>
+
+  <section class="slide" data-title="Pagos">
+    <div class="kicker">09 · El anticipo <span class="voice">David</span></div>
+    <h2>Cobrar también es cuidar el tiempo del otro</h2>
+    <div class="flow">
+      <div class="flow-step"><strong>1 · Se crea la sesión</strong><span>el anticipo queda definido</span></div><div class="arrow">→</div>
+      <div class="flow-step"><strong>2 · El cliente paga</strong><span>desde la misma reserva</span></div><div class="arrow">→</div>
+      <div class="flow-step"><strong>3 · Llega la confirmación</strong><span>el proveedor avisa</span></div><div class="arrow">→</div>
+      <div class="flow-step"><strong>4 · Todo queda claro</strong><span>confirmada o liberada</span></div>
+    </div>
+    <div class="grid two" style="margin-top:16px">
+      <div class="card"><h3>Si el aviso se repite</h3><p>Cuenta una sola vez. No hay cobros dobles por un webhook insistente.</p></div>
+      <div class="card"><h3>Si no se paga a tiempo</h3><p>La reserva expira y el hueco vuelve a estar disponible para alguien más.</p></div>
+    </div>
+    <p class="punch">El anticipo no es solo dinero: <span class="accent">es un acuerdo cumplido.</span></p>
+    <div class="note">Pagos (7:30–8:10). Evitar nombres de proveedores; hablar del acuerdo entre cliente y negocio.</div>
+  </section>
+
+  <section class="slide" data-title="Dos puertas">
+    <div class="kicker">10 · WhatsApp <span class="voice">David + Fernando</span></div>
+    <h2>Dos puertas, una sola casa</h2>
+    <div class="grid three">
+      <div class="card"><span class="num">PUERTA 1</span><h3>La web</h3><p>Para quien quiere ver, comparar y elegir con calma.</p></div>
+      <div class="card"><span class="num">PUERTA 2</span><h3>WhatsApp</h3><p>Para quien ya vive ahí y pregunta por el servicio de siempre.</p></div>
+      <div class="card"><span class="num">ADENTRO</span><h3>La misma API</h3><p>No es un sistema paralelo: consulta, reserva y avisa con la misma regla.</p></div>
+    </div>
+    <p class="quote" style="font-size:clamp(1.2rem,2.6vw,2rem);margin-top:22px">"Si el cliente no abre el correo, lo encontramos donde ya está."</p>
+    <p class="source">Fernando · notificaciones y WhatsApp IA.</p>
+    <div class="note">WhatsApp (8:10–8:50). Fernando toma esta parte. Mensaje: llegar al cliente donde ya está, sin duplicar sistemas.</div>
+  </section>
+
+  <section class="slide" data-title="Operación">
+    <div class="kicker">11 · Que funcione el lunes a las 8 <span class="voice">Ginna · Infra / DevOps</span></div>
+    <h2>La tranquilidad también se construye</h2>
+    <div class="grid three">
+      <div class="card"><span class="num">PRESENCIA</span><h3>En la nube, no en un portátil</h3><p>La app y la API están desplegadas. El negocio abre y encuentra su sitio listo.</p></div>
+      <div class="card"><span class="num">CUIDADO</span><h3>Secretos y backups</h3><p>Nada depende de que una persona esté disponible para responder.</p></div>
+      <div class="card"><span class="num">HÁBITO</span><h3>Cada cambio pasa por una puerta</h3><p>Compila, prueba, revisa secretos y solo entonces publica.</p></div>
+    </div>
+    <p class="punch">Ginna no vende servidores: <span class="accent">vende que el negocio pueda abrir tranquilo.</span></p>
+    <div class="note">Operación (8:50–9:30). Lenguaje de cuidado, no de infraestructura. Si preguntan: AWS, CI, secretos, backups y runbooks.</div>
+  </section>
+
+  <section class="slide" data-title="Calidad">
+    <div class="kicker">12 · La confianza se documenta <span class="voice">Cesar · Docs &amp; QA</span></div>
+    <h2>Que "funciona" se pueda demostrar</h2>
+    <div class="split">
+      <div>
+        <div class="grid two">
+          <div class="card"><div class="big">37/37</div><p>pruebas del frontend al cierre del cambio</p></div>
+          <div class="card"><div class="big">32+</div><p>pruebas unitarias y de integración en backend</p></div>
+        </div>
+        <div class="card" style="margin-top:14px"><h3>Trazabilidad</h3><p>Requisito, módulo, prueba y evidencia caminan juntos. Si alguien pregunta por una función, hay un rastro claro.</p></div>
+      </div>
+      <div class="shots two">
+        <figure class="shot"><img src="assets/pitch-08-qa-password.jpg" alt="Validación que rechaza una contraseña débil" /><figcaption><b>Validación real</b> · contraseña débil rechazada</figcaption></figure>
+        <figure class="shot"><img src="assets/pitch-09-qa-xss.jpg" alt="Validación que rechaza un nombre con script" /><figcaption><b>Validación real</b> · texto con script rechazado</figcaption></figure>
+      </div>
+    </div>
+    <div class="note">Calidad (9:30–10:10). Cesar convierte "funciona" en evidencia revisable. Señalar capturas sin leerlas.</div>
+  </section>
+
+  <section class="slide" data-title="Equipo">
+    <div class="kicker">13 · El equipo <span class="voice">David</span></div>
+    <h2>Cinco personas, una promesa</h2>
+    <div class="grid five">
+      <div class="card"><span class="num">SCRUM · INTEGRACIÓN</span><h3>David</h3><p>Pagos, expiración y cierre. Conecta las piezas y marca el ritmo.</p></div>
+      <div class="card"><span class="num">FRONTEND</span><h3>Daniel</h3><p>La cara del producto: portal, tenant, reserva e idiomas.</p></div>
+      <div class="card"><span class="num">INFRA / DEVOPS</span><h3>Ginna</h3><p>Que eso que ves funcione también el lunes a las 8.</p></div>
+      <div class="card"><span class="num">WHATSAPP &amp; IA</span><h3>Fernando</h3><p>La voz del producto donde el cliente ya está.</p></div>
+      <div class="card"><span class="num">DOCS &amp; QA</span><h3>Cesar</h3><p>La memoria y la evidencia de que todo funciona.</p></div>
+    </div>
+    <p class="punch">Cada uno cuidó una parte. <span class="accent">David las unió.</span></p>
+    <div class="note">Equipo (10:10–10:45). No hablar de títulos jerárquicos; hablar de cuidado y responsabilidad.</div>
+  </section>
+
+  <section class="slide" data-title="Potencial">
+    <div class="kicker">14 · Hacia dónde va <span class="voice">David</span></div>
+    <h2>De Sogamoso a cualquier ciudad</h2>
+    <p class="lead">Hoy hay negocios reales en Colombia. Mañana puede estarlo cualquier esquina con un servicio y una agenda.</p>
+    <div class="grid three" style="margin-top:18px">
+      <div class="card"><span class="num">VITRINA</span><h3>Aparecer</h3><p>El directorio y la página del tenant hacen que un negocio pequeño sea encontrado.</p></div>
+      <div class="card"><span class="num">CERCANÍA</span><h3>Sentirse local</h3><p>Idioma, moneda y marca propios: la tecnología se adapta al negocio, no al revés.</p></div>
+      <div class="card"><span class="num">ALCANCE</span><h3>Llegar más lejos</h3><p>Web y WhatsApp trabajan juntos para que la cita no se pierda en el camino.</p></div>
+    </div>
+    <p class="punch">Un tenant no solo agenda: <span class="accent">amplía el alcance del negocio.</span></p>
+    <p class="source">En el mundo, más del 90% de las empresas son mipymes y concentran cerca del 70% del empleo (IFC). Ese es el mercado que ReservaYa quiere servir.</p>
+    <div class="note">Potencial (10:45–11:45). No decir "piloto" ni "proyecto académico". Hablar de oportunidad, no de alcance actual.</div>
+  </section>
+
+  <section class="slide" data-title="Cierre">
+    <div class="kicker">15 · Cierre <span class="voice">David · con Daniel, Ginna, Fernando y Cesar</span></div>
+    <h2>Lo que llevamos al escenario</h2>
+    <p class="quote">"No vendemos un calendario. Vendemos la certeza de que cada cita existe, está pagada y llega a la persona correcta."</p>
+    <div class="who">
+      <div><b>Daniel:</b> el cliente reserva en un minuto.</div>
+      <div><b>Ginna:</b> el negocio abre y todo sigue en pie.</div>
+      <div><b>Fernando:</b> el cliente escucha el aviso donde ya está.</div>
+      <div><b>Cesar:</b> hay evidencia de que funciona.</div>
+    </div>
+    <p class="punch"><span class="accent">Siguiente paso:</span> conectar el próximo negocio. La demo la hacemos ahora mismo.</p>
+    <div class="note">Cierre (11:45–13:00). Round-robin de una frase; David cierra con la frase y el CTA. Terminar invitando a ver el flujo real.</div>
+  </section>
+
+</main>
+
+<footer class="hint">← → navegar · Espacio avanzar · N notas · F pantalla completa · P imprimir · clic en una captura para ampliar</footer>
+
+<dialog id="lightbox" aria-label="Captura ampliada">
+  <button id="closeLightbox" type="button" aria-label="Cerrar">×</button>
+  <img id="lightboxImg" alt="" />
+</dialog>
+
+<script>
+  (() => {
+    const slides = [...document.querySelectorAll('.slide')];
+    const bar = document.getElementById('bar');
+    const counter = document.getElementById('counter');
+    const dialog = document.getElementById('lightbox');
+    let index = 0;
+
+    const fromHash = () => {
+      const n = parseInt((location.hash.match(/s=(\d+)/) || [])[1], 10);
+      return Number.isFinite(n) ? Math.min(Math.max(n - 1, 0), slides.length - 1) : 0;
+    };
+
+    function show(n) {
+      index = Math.min(Math.max(n, 0), slides.length - 1);
+      slides.forEach((s, i) => s.classList.toggle('active', i === index));
+      bar.style.width = ((index + 1) / slides.length * 100) + '%';
+      counter.textContent = String(index + 1).padStart(2, '0') + ' / ' + slides.length;
+      history.replaceState(null, '', '#s=' + (index + 1));
+      slides[index].scrollTop = 0;
+    }
+
+    document.getElementById('prev').addEventListener('click', () => show(index - 1));
+    document.getElementById('next').addEventListener('click', () => show(index + 1));
+    document.getElementById('notes').addEventListener('click', (e) => {
+      const on = document.body.classList.toggle('notes');
+      e.currentTarget.setAttribute('aria-pressed', String(on));
+    });
+    document.getElementById('full').addEventListener('click', () => {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else document.documentElement.requestFullscreen?.();
+    });
+    document.getElementById('print').addEventListener('click', () => window.print());
+
+    document.addEventListener('keydown', (e) => {
+      if (dialog.open) return;
+      const k = e.key;
+      if (k === 'ArrowRight' || k === 'PageDown' || k === ' ') { e.preventDefault(); show(index + 1); }
+      else if (k === 'ArrowLeft' || k === 'PageUp') { e.preventDefault(); show(index - 1); }
+      else if (k === 'Home') { e.preventDefault(); show(0); }
+      else if (k === 'End') { e.preventDefault(); show(slides.length - 1); }
+      else if (k.toLowerCase() === 'n') document.getElementById('notes').click();
+      else if (k.toLowerCase() === 'f') document.getElementById('full').click();
+      else if (k.toLowerCase() === 'p') window.print();
+    });
+
+    window.addEventListener('hashchange', () => show(fromHash()));
+
+    document.querySelectorAll('.shot img').forEach((img) => {
+      img.setAttribute('tabindex', '0');
+      img.setAttribute('role', 'button');
+      const open = () => {
+        document.getElementById('lightboxImg').src = img.src;
+        document.getElementById('lightboxImg').alt = img.alt;
+        dialog.showModal();
+      };
+      img.addEventListener('click', open);
+      img.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+    });
+    document.getElementById('closeLightbox').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+
+    show(fromHash());
+  })();
+</script>
+</body>
+</html>

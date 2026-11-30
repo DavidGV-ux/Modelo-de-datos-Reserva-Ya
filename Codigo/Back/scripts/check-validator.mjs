@@ -1,0 +1,12 @@
+import 'dotenv/config';
+import { MongoClient } from 'mongodb';
+const uri = process.env.MONGODB_URI;
+const m = uri.match(/^mongodb\+srv:\/\/([^:]+):([^@]+)@/);
+const directUri = `mongodb://${encodeURIComponent(m[1])}:${encodeURIComponent(m[2])}@ac-xgdco1p-shard-00-00.bbi3bjt.mongodb.net:27017/reservaya?tls=true&authSource=admin&retryWrites=true&w=majority`;
+const client = new MongoClient(directUri, { serverSelectionTimeoutMS: 120000, connectTimeoutMS: 60000, socketTimeoutMS: 120000 });
+await client.connect();
+const db = client.db('reservaya');
+const info = await db.command({ listCollections: 1, filter: { name: 'tenants' } });
+const opts = info.cursor.firstBatch[0].options ?? {};
+console.log(JSON.stringify(opts.validator, null, 1).slice(0, 3000));
+await client.close();
