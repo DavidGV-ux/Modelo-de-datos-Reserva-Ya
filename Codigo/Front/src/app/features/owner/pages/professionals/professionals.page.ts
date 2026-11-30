@@ -114,7 +114,7 @@ import { compressLogoFile, LOGO_RULES, logoErrorKind } from '../../../../shared/
 
     .profs__grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
       gap: 16px;
     }
 
@@ -188,6 +188,7 @@ import { compressLogoFile, LOGO_RULES, logoErrorKind } from '../../../../shared/
 
     .prof__actions {
       display: flex;
+      flex-wrap: wrap;
       gap: 8px;
       margin-top: 8px;
     }
@@ -269,7 +270,7 @@ export class OwnerProfessionalsPage implements OnInit {
       services: this.serviceCatalog(),
     };
     this.dialog
-      .open(InviteProfessionalDialog, { data, width: '480px' })
+      .open(InviteProfessionalDialog, { data, width: '480px', maxWidth: 'calc(100vw - 32px)' })
       .afterClosed()
       .subscribe((created) => {
         if (!created) return;
@@ -284,6 +285,7 @@ export class OwnerProfessionalsPage implements OnInit {
       .open(ProfessionalEditDialog, {
         data: { tenantId, professional },
         width: '480px',
+        maxWidth: 'calc(100vw - 32px)',
       })
       .afterClosed()
       .subscribe((updated) => {
@@ -299,6 +301,7 @@ export class OwnerProfessionalsPage implements OnInit {
       .open(ProfessionalScheduleDialog, {
         data: { tenantId, professional },
         width: '560px',
+        maxWidth: 'calc(100vw - 32px)',
       })
       .afterClosed()
       .subscribe((saved) => {
