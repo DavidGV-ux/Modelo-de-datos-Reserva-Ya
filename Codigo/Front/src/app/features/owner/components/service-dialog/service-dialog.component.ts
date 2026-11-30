@@ -1,16 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { Currency } from '../../../../shared/models/domain.model';
-import { compressLogoFile, LOGO_RULES, logoErrorKind } from '../../../../shared/utils/image-compression';
+import { compressLogoFile, logoErrorKind } from '../../../../shared/utils/image-compression';
+import { ServicePhotosDialog } from '../service-photos-dialog/service-photos-dialog.component';
 
 export interface ServiceDialogData {
   tenantId: string;
@@ -25,6 +27,7 @@ export interface ServiceDialogData {
     MatFormFieldModule,
     MatInputModule,
     MatButtonModule,
+    MatIconModule,
     MatProgressSpinnerModule,
     MatSnackBarModule,
     TranslatePipe,
@@ -59,22 +62,12 @@ export interface ServiceDialogData {
 
         <div class="svc__photos">
           <span>{{ 'dashboard.service_photos' | translate }}</span>
-          @for (slot of slots; track slot) {
-            <div class="svc__photo">
-              <input
-                #fileInput
-                type="file"
-                hidden
-                [attr.accept]="acceptedImageTypes"
-                (change)="onPhotoSelected($event, slot, fileInput)"
-              />
-              <button mat-stroked-button type="button" (click)="fileInput.click()">
-                {{ 'owner.prof_photo_upload' | translate }} {{ slot + 1 }}
-              </button>
-              @if (photoFiles()[slot]) {
-                <small>{{ photoFiles()[slot]?.name }}</small>
-              }
-            </div>
+          <button mat-stroked-button type="button" (click)="openPhotos()">
+            <mat-icon>photo_camera</mat-icon>
+            {{ 'dashboard.service_photos_add' | translate }}
+          </button>
+          @if (selectedCount()) {
+            <small>{{ selectedCount() }} / 2</small>
           }
         </div>
       </mat-dialog-content>
@@ -113,17 +106,8 @@ export interface ServiceDialogData {
       gap: 12px;
       padding-top: 8px;
     }
-    .svc__photo {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      max-width: 180px;
-      small {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        color: var(--mat-sys-on-surface-variant);
-      }
+    .svc__photos small {
+      color: var(--mat-sys-on-surface-variant);
     }
     @media (max-width: 520px) {
       .svc {
@@ -140,14 +124,16 @@ export interface ServiceDialogData {
 })
 export class ServiceDialog {
   protected readonly submitting = signal(false);
-  protected readonly slots = [0, 1];
-  protected readonly acceptedImageTypes = LOGO_RULES.types.join(',');
   protected readonly photoFiles = signal<Array<File | null>>([null, null]);
+  protected readonly selectedCount = computed(() => this.photoFiles().filter(Boolean).length);
 
-  protected onPhotoSelected(event: Event, slot: number, input: HTMLInputElement): void {
-    const file = (event.target as HTMLInputElement).files?.[0] ?? null;
-    input.value = '';
-    this.photoFiles.update((files) => files.map((current, index) => (index === slot ? file : current)));
+  protected openPhotos(): void {
+    this.dialog
+      .open(ServicePhotosDialog, { data: { tenantId: this.data.tenantId }, width: '480px' })
+      .afterClosed()
+      .subscribe((files: Array<File | null> | undefined) => {
+        if (files) this.photoFiles.set(files);
+      });
   }
 
   protected readonly form = new FormGroup({
@@ -166,6 +152,7 @@ export class ServiceDialog {
   });
 
   protected readonly data = inject<ServiceDialogData>(MAT_DIALOG_DATA);
+  private readonly dialog = inject(MatDialog);
   private readonly dashboard = inject(DashboardService);
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);

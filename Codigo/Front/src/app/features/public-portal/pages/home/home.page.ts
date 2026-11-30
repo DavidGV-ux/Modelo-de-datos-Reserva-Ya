@@ -9,6 +9,7 @@ import { TenantService, tenantSlugFromSnapshot } from '../../services/tenant.ser
 import { PortalDataService } from '../../services/portal-data.service';
 import { Professional, Service } from '../../../../shared/models/domain.model';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { ServicePhotosCarousel } from '../../../../shared/components/service-photos-carousel/service-photos-carousel.component';
 
 @Component({
   selector: 'app-home-page',
@@ -19,6 +20,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
     MatCardModule,
     TranslatePipe,
     MoneyPipe,
+    ServicePhotosCarousel,
   ],
   template: `
     <section class="hero">
@@ -82,15 +84,7 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
       <div class="services-grid">
         @for (service of services(); track service.id) {
           <mat-card class="service-card">
-            @if (service.photos?.[0] || service.photos?.[1]) {
-              <div class="service-card__photos">
-                @for (photo of service.photos ?? []; track $index) {
-                  @if (photo; as url) {
-                    <img [src]="url" [alt]="service.name" loading="lazy" crossorigin="anonymous" />
-                  }
-                }
-              </div>
-            }
+            <app-service-photos-carousel [photos]="service.photos ?? []" [alt]="service.name" />
             <mat-card-header>
               <mat-card-title>{{ service.name }}</mat-card-title>
               <mat-card-subtitle>{{ service.durationMinutes }} {{ 'common.minutes' | translate }}</mat-card-subtitle>
@@ -360,20 +354,6 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
     .service-card {
       border-radius: var(--ry-radius-lg);
       box-shadow: var(--ry-shadow-soft);
-    }
-
-    .service-card__photos {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 6px;
-
-      img {
-        width: 100%;
-        aspect-ratio: 4 / 3;
-        object-fit: cover;
-        border-radius: var(--ry-radius-lg) var(--ry-radius-lg) 0 0;
-        background: var(--mat-sys-surface-variant);
-      }
     }
 
     .service-card mat-card-actions {
