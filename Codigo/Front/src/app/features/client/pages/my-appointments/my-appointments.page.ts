@@ -6,7 +6,8 @@ import { MatSnackBar, MatSnackBarModule } from '@angular/material/snack-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { BookingService } from '../../../../features/public-portal/services/booking.service';
-import { TenantMembership } from '../../../../core/http/api-mappers';
+import { ApiService } from '../../../../core/http/api.service';
+import { BackendTenant, TenantMembership } from '../../../../core/http/api-mappers';
 import { Appointment } from '../../../../shared/models/domain.model';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 
@@ -85,32 +86,52 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
             </div>
           </mat-card>
 
-          @if (selectedId() === appointment.id) {
+          @if (selectedId() === appointment.id && canRequestRefund(appointment)) {
             <mat-card class="refund-form">
               <h3>{{ 'refunds.form_title' | translate }}</h3>
               <p class="refund-form__hint">{{ 'refunds.form_hint' | translate }}</p>
               <div class="refund-form__categories">
-                <button mat-stroked-button (click)="category.set('cancellation')" [class.refund-form__active]="category() === 'cancellation'">
-                  {{ 'refunds.category_cancellation' | translate }}
-                </button>
-                <button mat-stroked-button (click)="category.set('study')" [class.refund-form__active]="category() === 'study'">
-                  {{ 'refunds.category_study' | translate }}
-                </button>
+                @if (canCancel(appointment)) {
+                  <button mat-stroked-button (click)="category.set('cancellation')" [class.refund-form__active]="category() === 'cancellation'">
+                    {{ 'refunds.category_cancellation' | translate }}
+                  </button>
+                }
+                @if (canRequestStudy(appointment)) {
+                  <button mat-stroked-button (click)="category.set('study')" [class.refund-form__active]="category() === 'study'">
+                    {{ 'refunds.category_study' | translate }}
+                  </button>
+                }
               </div>
+              <p class="refund-form__sla">{{ 'refunds.sla_' + destination() | translate }}</p>
+              <div class="refund-form__destination">
+                <label>
+                  <input type="radio" name="destination" [checked]="destination() === 'original'" (change)="destination.set('original')" />
+                  <span>{{ 'refunds.destination_original' | translate }}</span>
+                </label>
+                <label>
+                  <input type="radio" name="destination" [checked]="destination() === 'bank'" (change)="destination.set('bank')" />
+                  <span>{{ 'refunds.destination_bank' | translate }}</span>
+                </label>
+              </div>
+              @if (destination() === 'bank') {
+                <div class="refund-form__bank">
+                  <label>
+                    <span>{{ 'refunds.bank_name' | translate }}</span>
+                    <input maxlength="80" [value]="bankName()" (input)="bankName.set(value($event))" />
+                  </label>
+                  <label>
+                    <span>{{ 'refunds.account_number' | translate }}</span>
+                    <input maxlength="30" [value]="accountNumber()" (input)="accountNumber.set(value($event))" />
+                  </label>
+                </div>
+              }
+              @if (category() === 'study') {
+                <p class="refund-form__legal">{{ 'refunds.legal_study' | translate }}</p>
+              }
               <label>
                 <span>{{ 'refunds.message' | translate }}</span>
                 <textarea rows="4" maxlength="2000" [value]="message()" (input)="message.set(value($event))"></textarea>
               </label>
-              <div class="refund-form__bank">
-                <label>
-                  <span>{{ 'refunds.bank_name' | translate }}</span>
-                  <input maxlength="80" [value]="bankName()" (input)="bankName.set(value($event))" />
-                </label>
-                <label>
-                  <span>{{ 'refunds.account_number' | translate }}</span>
-                  <input maxlength="30" [value]="accountNumber()" (input)="accountNumber.set(value($event))" />
-                </label>
-              </div>
               @if (category() === 'study') {
                 <label>
                   <span>{{ 'refunds.evidence' | translate }}</span>
@@ -172,6 +193,9 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
     .refund-form__active { outline: 2px solid var(--mat-sys-primary); }
     .refund-form label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
     .refund-form input, .refund-form textarea { padding: 8px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; background: var(--mat-sys-surface); color: var(--mat-sys-on-surface); font: inherit; }
+    .refund-form__sla, .refund-form__legal { margin: 0; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
+    .refund-form__destination { display: flex; gap: 18px; flex-wrap: wrap; }
+    .refund-form__destination label { flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--mat-sys-on-surface); }
     .refund-form__bank { display: flex; gap: 12px; flex-wrap: wrap; }
     .refund-form__bank label { flex: 1; min-width: 180px; }
     .refund-form__files { margin: 0; padding-left: 18px; font-size: 12px; }
@@ -182,7 +206,9 @@ const MAX_TOTAL_BYTES = 8 * 1024 * 1024;
 export class ClientMyAppointmentsPage implements OnInit {
   private readonly dashboard = inject(DashboardService);
   private readonly booking = inject(BookingService);
+  private readonly api = inject(ApiService);
   private readonly memberships = signal<TenantMembership[]>([]);
+  private readonly windows = signal<Record<string, number>>({});
   private readonly snackbar = inject(MatSnackBar);
   private readonly translate = inject(TranslateService);
 
@@ -194,6 +220,7 @@ export class ClientMyAppointmentsPage implements OnInit {
   );
   protected readonly selectedId = signal<string | null>(null);
   protected readonly category = signal<'cancellation' | 'study'>('study');
+  protected readonly destination = signal<'original' | 'bank'>('original');
   protected readonly message = signal('');
   protected readonly bankName = signal('');
   protected readonly accountNumber = signal('');
@@ -201,8 +228,21 @@ export class ClientMyAppointmentsPage implements OnInit {
   protected readonly busy = signal(false);
 
   ngOnInit(): void {
-    this.dashboard.myTenants().subscribe((list) => this.memberships.set(list));
+    this.dashboard.myTenants().subscribe((list) => {
+      this.memberships.set(list);
+      this.windows.set(Object.fromEntries(list.map((m) => [m.tenantId, 24])));
+      for (const m of list) {
+        this.api.get<BackendTenant>(`/public/tenants/${encodeURIComponent(m.slug)}`).subscribe({
+          next: (t) => this.setWindow(m.tenantId, t.settings?.cancellationToleranceHours),
+          error: () => this.setWindow(m.tenantId, undefined),
+        });
+      }
+    });
     this.reload();
+  }
+
+  private setWindow(tenantId: string, hours: number | undefined): void {
+    this.windows.update((w) => ({ ...w, [tenantId]: hours ?? 24 }));
   }
 
   private reload(notify = false): void {
@@ -230,14 +270,30 @@ export class ClientMyAppointmentsPage implements OnInit {
   }
 
   protected canCancel(appointment: Appointment): boolean {
+    if (appointment.status !== 'confirmed' || appointment.paymentStatus !== 'approved') return false;
     return (
-      appointment.status === 'confirmed' &&
-      new Date(appointment.startTime).getTime() - Date.now() > 24 * 60 * 60 * 1000
+      new Date(appointment.startTime).getTime() - Date.now() >=
+      this.windowHours(appointment.tenantId) * 3_600_000
     );
   }
 
   protected canRequestRefund(appointment: Appointment): boolean {
-    return appointment.paymentStatus === 'approved';
+    return this.canCancel(appointment) || this.canRequestStudy(appointment);
+  }
+
+  /** Estudio: cuando ya no aplica cancelar o cuando la cita ya ocurrió/perdió. */
+  protected canRequestStudy(appointment: Appointment): boolean {
+    if (appointment.paymentStatus !== 'approved') return false;
+    if (appointment.status === 'cancelled' || appointment.status === 'needs_reassignment') return false;
+    if (['no_show', 'expired', 'completed'].includes(appointment.status)) return true;
+    return (
+      new Date(appointment.startTime).getTime() - Date.now() <
+      this.windowHours(appointment.tenantId) * 3_600_000
+    );
+  }
+
+  private windowHours(tenantId: string): number {
+    return this.windows()[tenantId] ?? 24;
   }
 
   protected cancel(appointment: Appointment): void {
@@ -247,6 +303,7 @@ export class ClientMyAppointmentsPage implements OnInit {
   protected openForm(appointment: Appointment): void {
     this.selectedId.set(appointment.id);
     this.category.set(this.canCancel(appointment) ? 'cancellation' : 'study');
+    this.destination.set('original');
     this.message.set('');
     this.bankName.set('');
     this.accountNumber.set('');
@@ -275,21 +332,29 @@ export class ClientMyAppointmentsPage implements OnInit {
   }
 
   protected async submit(appointment: Appointment): Promise<void> {
-    const bank = this.bankName() || this.accountNumber()
-      ? { bankName: this.bankName(), accountNumber: this.accountNumber() }
+    const destination = this.destination();
+    const bank = destination === 'bank'
+      ? { bankName: this.bankName().trim(), accountNumber: this.accountNumber().trim() }
       : undefined;
-    if (this.category() === 'study' && (!bank || !this.message().trim())) {
+    const message = this.message().trim();
+    if (
+      (this.category() === 'study' && message.length < 20) ||
+      (destination === 'bank' && (!bank?.bankName || !bank.accountNumber))
+    ) {
       this.snackbar.open(this.translate.instant('refunds.form_incomplete'), 'OK', { panelClass: 'app-error' });
       return;
     }
 
     this.busy.set(true);
     try {
-      const request = {
-        message: this.message(),
-        bank,
-        evidence: this.category() === 'study' ? await Promise.all(this.evidence().map(toDataUrl)) : undefined,
-      };
+      const request = this.category() === 'cancellation'
+        ? { reason: message, destination, bank }
+        : {
+            message,
+            destination,
+            bank,
+            evidence: await Promise.all(this.evidence().map(toDataUrl)),
+          };
       const ok = () => {
         this.closeForm();
         this.reload();

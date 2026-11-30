@@ -87,7 +87,9 @@ export interface RefundCase {
 }
 
 export interface RefundCasePayload {
+  reason?: string;
   message?: string;
+  destination?: 'original' | 'bank';
   evidence?: Array<{ name: string; contentType: string; dataUrl: string }>;
   bank?: { bankName: string; accountNumber: string };
 }
