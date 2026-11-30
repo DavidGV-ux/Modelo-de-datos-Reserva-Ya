@@ -99,7 +99,8 @@ export class AuthService {
     }
     // Cierra también la sesión SSO en Keycloak (end_session_endpoint).
     const endSession = this.oauth.logoutUrl;
-    if (endSession) {
+    // Keycloak exige id_token_hint; sin él responde "Parámetros que faltan".
+    if (endSession && idToken) {
       const url = new URL(endSession);
       if (idToken) url.searchParams.set('id_token_hint', idToken);
       url.searchParams.set('post_logout_redirect_uri', environment.keycloak.postLogoutRedirectUri);
