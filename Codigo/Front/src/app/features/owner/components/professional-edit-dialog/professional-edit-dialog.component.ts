@@ -166,6 +166,7 @@ export class ProfessionalEditDialog {
   }
 
   async remove(): Promise<void> {
+    this.dialogRef.close();
     const { default: Swal } = await import('sweetalert2');
     const confirmed = await Swal.fire({
       icon: 'warning',
