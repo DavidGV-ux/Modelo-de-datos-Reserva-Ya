@@ -6,6 +6,12 @@ import { of } from 'rxjs';
 import { PlatformService } from '../../../platform/services/platform.service';
 import { InviteProfessionalDialog } from './invite-professional-dialog.component';
 
+vi.mock('country-state-city', () => ({
+  Country: {
+    getAllCountries: () => [{ isoCode: 'CO', name: 'Colombia', phonecode: '57', flag: '' }],
+  },
+}));
+
 describe('InviteProfessionalDialog', () => {
   const createProfessional = vi.fn(() =>
     of({
@@ -52,6 +58,7 @@ describe('InviteProfessionalDialog', () => {
 
   it('crea la cuenta con teléfono y muestra la clave temporal para copiar', async () => {
     const page = setup('create');
+    await vi.waitFor(() => expect(page.countries().length).toBeGreaterThan(0));
     page.scheduleInvalid.set(false);
     page.form.setValue({
       name: 'Ana',
@@ -86,8 +93,9 @@ describe('InviteProfessionalDialog', () => {
     expect(page.copied()).toBe(true);
   });
 
-  it('invita sin pedir nombre, teléfono ni clave', () => {
+  it('invita sin pedir nombre, teléfono ni clave', async () => {
     const page = setup('invite');
+    await vi.waitFor(() => expect(page.countries().length).toBeGreaterThan(0));
     page.scheduleInvalid.set(false);
     page.form.setValue({
       name: '',
