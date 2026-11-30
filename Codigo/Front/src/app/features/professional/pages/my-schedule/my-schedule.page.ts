@@ -61,13 +61,14 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
                   {{ appointment.clientInfo.name }} · {{ appointment.serviceSnapshot.name }}
                   · {{ appointment.serviceSnapshot.price | appMoney }}
                 </span>
+                <span matListItemLine>{{ 'history.status_' + appointment.status | translate }}</span>
                 @if (appointment.notes) {
                   <span matListItemLine class="schedule__notes" [title]="appointment.notes">
                     {{ 'dashboard.booking_details' | translate }}: {{ appointment.notes }}
                   </span>
                 }
                 <span matListItemMeta>
-                  <button mat-stroked-button (click)="toggleStatus(appointment)">
+                  <button mat-stroked-button [disabled]="isTerminal(appointment.status)" (click)="toggleStatus(appointment)">
                     {{ appointment.status === 'completed' ? 'Completed' : 'Done' }}
                   </button>
                 </span>
@@ -220,6 +221,10 @@ export class MySchedulePage implements OnInit {
   selectDay(day: Date): void {
     this.selected.set(day);
     this.reload(day);
+  }
+
+  protected isTerminal(status: string): boolean {
+    return ['cancelled', 'expired', 'completed', 'no_show', 'needs_reassignment'].includes(status);
   }
 
   private reload(day: Date): void {

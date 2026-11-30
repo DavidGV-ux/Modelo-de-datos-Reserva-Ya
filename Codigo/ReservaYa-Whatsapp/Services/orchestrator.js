@@ -99,6 +99,10 @@ class Orchestrator {
   async #route(conv, text, messageId, messageType) {
     if (!text) return;
     const clean = text.trim();
+    const cancelMatch = clean.match(/^(?:cancelar|cancel)\s+(\d{1,2})$/i);
+    if (cancelMatch) {
+      return this.#startCancel(conv, Number(cancelMatch[1]));
+    }
     if (/^(menu|menú|home|inicio|0|cancelar|cancel)$/i.test(clean)) {
       await dbService.clearContext(conv.phone);
       await whatsappService.sendMessage(conv.waId, menu.buildMainMenu(conv.name, conv.city));
@@ -232,6 +236,8 @@ class Orchestrator {
         return this.#timeChoiceStep(conv, ctx, text);
       case 'confirm':
         return this.#confirmStep(conv, ctx, text, messageId);
+      case 'cancel':
+        return this.#cancelStep(conv, ctx, text);
       case 'pay':
         return this.#payStep(conv, ctx, text);
       default:
@@ -1424,12 +1430,81 @@ class Orchestrator {
 
     rows.sort((a, b) => new Date(b.startTime).getTime() - new Date(a.startTime).getTime());
     const top = rows.slice(0, 6);
-    const lines = top.map((a) => {
+    const lines = top.map((a, i) => {
       const when = a.startTime ? Utils.formatSlotLocal(a.startTime, a.timezone) : '';
-      return `• *${a.serviceSnapshot?.name || a.serviceName || 'Cita'}* — ${a.tenantName}\n  ${when} · ${menu.statusLabel(a.status)}`;
+      return `${i + 1}. *${a.serviceSnapshot?.name || a.serviceName || 'Cita'}* — ${a.tenantName}\n   ${when} · ${menu.statusLabel(a.status)}`;
     });
-    const msg = `*Tus reservas* 📅\n\n${lines.join('\n\n')}${rows.length > 6 ? `\n\n_...y ${rows.length - 6} más._` : ''}`;
+    const msg = `*Tus reservas* 📅\n\n${lines.join('\n\n')}${rows.length > 6 ? `\n\n_...y ${rows.length - 6} más._` : ''}\n\nPara cancelar una cita disponible, escribe *cancelar* y el número (ej. *cancelar 1*).`;
     await whatsappService.sendMessage(conv.waId, msg);
+    await dbService.upsertConversation(conv.phone, {
+      context: {
+        flow: 'cancel',
+        items: top.map((a) => ({
+          tenantId: a.tenantId,
+          appointmentId: a.id,
+          label: `${a.serviceSnapshot?.name || a.serviceName || 'Cita'} — ${a.tenantName}`,
+        })),
+      },
+    });
+  }
+
+  // ---------- Cancelación (misma regla que la plataforma) ----------
+  async #startCancel(conv, index) {
+    const items = conv.context?.flow === 'cancel' ? conv.context.items : null;
+    const item = items?.[index - 1];
+    if (!item) {
+      await whatsappService.sendMessage(
+        conv.waId,
+        'No encontré esa cita en tu lista. Escribe *mis reservas* para verla de nuevo.',
+      );
+      return;
+    }
+    await dbService.upsertConversation(conv.phone, { context: { flow: 'cancel', item } });
+    await whatsappService.sendMessage(
+      conv.waId,
+      `¿Cancelar *${item.label}*?\nSi estás dentro de la ventana, se cancela y se solicita la devolución al método original.\nEscribe *sí* para confirmar o *no* para dejarla.`,
+    );
+  }
+
+  async #cancelStep(conv, ctx, text) {
+    const clean = text.trim();
+    if (!/^(s[ií]|s|confirmar|confirmo)$/i.test(clean)) {
+      await dbService.clearContext(conv.phone);
+      await whatsappService.sendMessage(conv.waId, 'Listo, no cancelamos nada. 😊');
+      await whatsappService.sendMessage(conv.waId, menu.buildMainMenu(conv.name, conv.city));
+      return;
+    }
+
+    const phone = Utils.normalizePhoneE164(conv.phone) || `+${conv.phone}`;
+    try {
+      const cancelled = await reservaYaApi.cancelAppointmentByBot(
+        ctx.item.tenantId,
+        ctx.item.appointmentId,
+        phone,
+        'Cancelada desde WhatsApp',
+      );
+      await dbService.clearContext(conv.phone);
+      await whatsappService.sendMessage(
+        conv.waId,
+        cancelled.cancellation?.refundAmount > 0
+          ? 'Listo, cancelé tu cita y solicité la devolución al método de pago original. ✅'
+          : 'Listo, cancelé tu cita. ✅',
+      );
+    } catch (err) {
+      await dbService.clearContext(conv.phone);
+      const code = err?.response?.data?.error?.code;
+      if (code === 'OUTSIDE_CANCELLATION_WINDOW') {
+        await whatsappService.sendMessage(
+          conv.waId,
+          'Esa cita ya no está dentro de la ventana de cancelación. Para pedir una devolución con estudio debes hacerlo desde la plataforma. 🙏',
+        );
+      } else if (code === 'APPOINTMENT_TERMINAL') {
+        await whatsappService.sendMessage(conv.waId, 'Esa cita ya no está activa, no se puede cancelar.');
+      } else {
+        Utils.log('warn', `cancelAppointmentByBot: ${err.message}`);
+        await whatsappService.sendMessage(conv.waId, 'No pudimos cancelar la cita. Intenta de nuevo desde *mis reservas*.');
+      }
+    }
   }
 
   // ---------- Utilidades ----------
