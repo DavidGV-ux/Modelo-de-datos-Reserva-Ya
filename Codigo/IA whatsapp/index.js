@@ -2117,7 +2117,7 @@ app.post("/user/verify-code", requireInternalSecret, limiterVerifyCode, async (r
     const message =
       `${name ? `Hola *${name}* 👋\n` : "Hola 👋\n"}` +
       `Tu código de verificación de *ReservaYa* es: *${code}*\n\n` +
-      `Ingrésalo en la pantalla de registro para validar tu número. El código vence en 10 minutos. Si no lo solicitaste, ignora este mensaje.`;
+      `Ingrésalo en ReservaYa para continuar. El código vence en 10 minutos. Si no lo solicitaste, ignora este mensaje.`;
 
     const sendResult = await whatsappService.sendMessage(phone, message);
     Utils.log("info", `[${trackingId}] ✅ user.verify-code enviado vía FYN a ${phone}`);
