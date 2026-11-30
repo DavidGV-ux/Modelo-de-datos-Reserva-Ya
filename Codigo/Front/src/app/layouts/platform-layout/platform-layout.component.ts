@@ -456,7 +456,7 @@ export class PlatformLayout {
             });
           return;
         }
-        if (profile.phoneVerified === false) {
+        if (profile.phoneVerified !== true) {
           void this.router.navigate(['/cuenta'], { queryParams: { verify: 1 } });
         }
       },

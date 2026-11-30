@@ -388,7 +388,7 @@ export class DashboardLayout implements OnInit {
   /** Un profesional con teléfono pendiente no entra al panel hasta verificarlo por WhatsApp. */
   private requirePhoneVerification(): void {
     this.platform.meProfile().subscribe((profile) => {
-      if (profile?.phone && profile.phoneVerified === false) {
+      if (profile?.phone && profile.phoneVerified !== true) {
         void this.router.navigate(['/cuenta'], { queryParams: { verify: 1 } });
       }
     });
