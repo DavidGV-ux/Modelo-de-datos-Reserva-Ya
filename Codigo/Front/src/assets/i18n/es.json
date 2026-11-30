@@ -820,8 +820,12 @@
     "reset": {
       "title": "Recuperar contraseña",
       "subtitle": "Te enviaremos un código de 6 dígitos al WhatsApp verificado de tu cuenta.",
+      "country_label": "Indicativo",
       "phone_label": "Teléfono registrado",
-      "phone_hint": "Incluye el indicativo, por ejemplo +57 300 111 2233",
+      "phone_hint": "Solo números, sin indicativo",
+      "captcha_label": "Verificación humana",
+      "captcha_question": "¿Cuánto es {{a}} + {{b}}?",
+      "error_captcha": "La respuesta no es correcta. Intenta con la nueva pregunta.",
       "send": "Enviar código",
       "sending": "Enviando...",
       "code_text": "Ingresa el código que recibiste en WhatsApp.",

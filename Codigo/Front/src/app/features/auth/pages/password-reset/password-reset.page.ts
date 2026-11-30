@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -7,7 +7,10 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
+import { MatSelectModule } from '@angular/material/select';
 import { ApiService } from '../../../../core/http/api.service';
+
+type Country = { isoCode: string; name: string; phonecode: string; flag: string };
 
 @Component({
   selector: 'app-password-reset-page',
@@ -20,6 +23,7 @@ import { ApiService } from '../../../../core/http/api.service';
     MatFormFieldModule,
     MatIconModule,
     MatInputModule,
+    MatSelectModule,
   ],
   template: `
     <section class="reset">
@@ -29,10 +33,33 @@ import { ApiService } from '../../../../core/http/api.service';
         @if (step() === 'phone') {
           <p>{{ 'auth.reset.subtitle' | translate }}</p>
           <form (ngSubmit)="requestCode()">
+            <div class="reset__row">
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'auth.reset.country_label' | translate }}</mat-label>
+                <mat-select [value]="phoneCountry()" (selectionChange)="phoneCountry.set($event.value)">
+                  @for (country of countries(); track country.isoCode) {
+                    <mat-option [value]="country.isoCode">{{ country.flag }} +{{ country.phonecode }} {{ country.name }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field appearance="outline">
+                <mat-label>{{ 'auth.reset.phone_label' | translate }}</mat-label>
+                <span matPrefix>+{{ dialCode() }}&nbsp;</span>
+                <input
+                  matInput
+                  type="tel"
+                  inputmode="numeric"
+                  autocomplete="tel-national"
+                  [formControl]="phone"
+                  (input)="onPhoneInput($event)"
+                />
+                <mat-hint>{{ 'auth.reset.phone_hint' | translate }}</mat-hint>
+              </mat-form-field>
+            </div>
             <mat-form-field appearance="outline">
-              <mat-label>{{ 'auth.reset.phone_label' | translate }}</mat-label>
-              <input matInput type="tel" [formControl]="phone" autocomplete="tel" />
-              <mat-hint>{{ 'auth.reset.phone_hint' | translate }}</mat-hint>
+              <mat-label>{{ 'auth.reset.captcha_label' | translate }}</mat-label>
+              <input matInput inputmode="numeric" maxlength="2" [formControl]="captcha" autocomplete="off" />
+              <mat-hint>{{ 'auth.reset.captcha_question' | translate: { a: captchaA(), b: captchaB() } }}</mat-hint>
             </mat-form-field>
             <button mat-flat-button color="primary" type="submit" [disabled]="submitting()">
               {{ (submitting() ? 'auth.reset.sending' : 'auth.reset.send') | translate }}
@@ -114,6 +141,14 @@ import { ApiService } from '../../../../core/http/api.service';
     mat-form-field {
       width: 100%;
     }
+    .reset__row {
+      display: flex;
+      gap: 12px;
+    }
+    .reset__row mat-form-field {
+      flex: 1 1 0;
+      min-width: 0;
+    }
     .reset__actions {
       display: flex;
       gap: 8px;
@@ -128,10 +163,26 @@ export class PasswordResetPage {
 
   protected readonly step = signal<'phone' | 'code' | 'password' | 'done'>('phone');
   protected readonly submitting = signal(false);
+  protected readonly phoneCountry = signal('CO');
+  protected readonly countries = signal<Country[]>([]);
+  protected readonly dialCode = computed(
+    () => this.countries().find((c) => c.isoCode === this.phoneCountry())?.phonecode ?? '57',
+  );
+  protected readonly captchaA = signal(0);
+  protected readonly captchaB = signal(0);
+
+  constructor() {
+    this.generateCaptcha();
+    void this.loadCountries();
+  }
 
   protected readonly phone = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required, Validators.pattern(/^\+?[\d\s()-]{7,20}$/)],
+    validators: [Validators.required, Validators.pattern(/^\d{7,15}$/)],
+  });
+  protected readonly captcha = new FormControl('', {
+    nonNullable: true,
+    validators: [Validators.required, Validators.pattern(/^\d{1,2}$/)],
   });
   protected readonly code = new FormControl('', {
     nonNullable: true,
@@ -146,19 +197,61 @@ export class PasswordResetPage {
     validators: [Validators.required],
   });
 
+  protected onPhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digits = input.value.replace(/\D/g, '');
+    if (digits !== this.phone.value) this.phone.setValue(digits);
+    input.value = digits;
+  }
+
+  private phoneE164(): string {
+    return `+${this.dialCode()}${this.phone.value}`;
+  }
+
+  private generateCaptcha(): void {
+    this.captchaA.set(Math.floor(Math.random() * 9) + 1);
+    this.captchaB.set(Math.floor(Math.random() * 9) + 1);
+    this.captcha.setValue('');
+  }
+
+  private async loadCountries(): Promise<void> {
+    try {
+      const csc = await import('country-state-city');
+      this.countries.set(
+        csc.Country.getAllCountries()
+          .map((c: any) => ({
+            isoCode: c.isoCode,
+            name: c.name,
+            phonecode: String(c.phonecode ?? ''),
+            flag: c.flag ?? '',
+          }))
+          .sort((a: any, b: any) => a.name.localeCompare(b.name, 'es')),
+      );
+    } catch {
+      this.countries.set([{ isoCode: 'CO', name: 'Colombia', phonecode: '57', flag: '' }]);
+    }
+  }
+
   protected requestCode(): void {
     if (this.phone.invalid) {
       this.phone.markAsTouched();
       return;
     }
+    if (this.step() === 'phone' && Number(this.captcha.value) !== this.captchaA() + this.captchaB()) {
+      this.captcha.markAsTouched();
+      void this.showMessage('auth.reset.error_captcha');
+      this.generateCaptcha();
+      return;
+    }
     this.submitting.set(true);
     this.api
       .post<{ ok: true; retryAfterSeconds: number }>('/public/auth/password-reset/request', {
-        phone: this.phone.value.trim(),
+        phone: this.phoneE164(),
       })
       .subscribe({
         next: () => {
           this.submitting.set(false);
+          this.generateCaptcha();
           this.step.set('code');
         },
         error: (err: unknown) => {
@@ -176,7 +269,7 @@ export class PasswordResetPage {
     this.submitting.set(true);
     this.api
       .post<{ ok: true }>('/public/auth/password-reset/verify', {
-        phone: this.phone.value.trim(),
+        phone: this.phoneE164(),
         code: this.code.value.trim(),
       })
       .subscribe({
@@ -209,7 +302,7 @@ export class PasswordResetPage {
     this.submitting.set(true);
     this.api
       .post<{ ok: true }>('/public/auth/password-reset/confirm', {
-        phone: this.phone.value.trim(),
+        phone: this.phoneE164(),
         code: this.code.value.trim(),
         password,
         confirmPassword: this.confirmPassword.value,

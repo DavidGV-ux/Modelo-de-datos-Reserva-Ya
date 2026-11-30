@@ -9,6 +9,13 @@ import { PasswordResetPage } from './password-reset.page';
 describe('PasswordResetPage — recuperación con código de WhatsApp', () => {
   let http: HttpTestingController;
 
+  const prepare = (page: any): void => {
+    page.countries.set([{ isoCode: 'CO', name: 'Colombia', phonecode: '57', flag: '' }]);
+    page.phoneCountry.set('CO');
+    page.phone.setValue('3001112233');
+    page.captcha.setValue(String(page.captchaA() + page.captchaB()));
+  };
+
   beforeEach(() => {
     TestBed.configureTestingModule({
       imports: [PasswordResetPage],
@@ -28,7 +35,7 @@ describe('PasswordResetPage — recuperación con código de WhatsApp', () => {
   it('pide el código al número verificado y pasa al paso del código', () => {
     const fixture = TestBed.createComponent(PasswordResetPage);
     const page = fixture.componentInstance as any;
-    page.phone.setValue('+573001112233');
+    prepare(page);
 
     page.requestCode();
     const req = http.expectOne('/api/public/auth/password-reset/request');
@@ -40,10 +47,48 @@ describe('PasswordResetPage — recuperación con código de WhatsApp', () => {
     fixture.destroy();
   });
 
+  it('usa el indicativo del país seleccionado', () => {
+    const fixture = TestBed.createComponent(PasswordResetPage);
+    const page = fixture.componentInstance as any;
+    prepare(page);
+    page.countries.set([{ isoCode: 'MX', name: 'México', phonecode: '52', flag: '' }]);
+    page.phoneCountry.set('MX');
+
+    page.requestCode();
+    const req = http.expectOne('/api/public/auth/password-reset/request');
+    expect(req.request.body).toEqual({ phone: '+523001112233' });
+    req.flush({ ok: true, retryAfterSeconds: 240 });
+    fixture.destroy();
+  });
+
+  it('solo deja dígitos en el teléfono', () => {
+    const fixture = TestBed.createComponent(PasswordResetPage);
+    const page = fixture.componentInstance as any;
+    const input = { value: 'a3b0-0 111(22)33xx' } as HTMLInputElement;
+    page.onPhoneInput({ target: input });
+
+    expect(page.phone.value).toBe('3001112233');
+    expect(input.value).toBe('3001112233');
+    fixture.destroy();
+  });
+
+  it('no envía el código si el captcha está mal', () => {
+    const fixture = TestBed.createComponent(PasswordResetPage);
+    const page = fixture.componentInstance as any;
+    prepare(page);
+    page.captcha.setValue('99');
+    page.showMessage = () => Promise.resolve();
+
+    page.requestCode();
+    http.expectNone('/api/public/auth/password-reset/request');
+    expect(page.step()).toBe('phone');
+    fixture.destroy();
+  });
+
   it('compara el código antes de dejar escribir la clave nueva', () => {
     const fixture = TestBed.createComponent(PasswordResetPage);
     const page = fixture.componentInstance as any;
-    page.phone.setValue('+573001112233');
+    prepare(page);
     page.code.setValue('123456');
 
     page.verifyCode();
@@ -58,7 +103,7 @@ describe('PasswordResetPage — recuperación con código de WhatsApp', () => {
   it('guarda la clave nueva con el código ya verificado', () => {
     const fixture = TestBed.createComponent(PasswordResetPage);
     const page = fixture.componentInstance as any;
-    page.phone.setValue('+573001112233');
+    prepare(page);
     page.code.setValue('123456');
     page.password.setValue('NuevaClave123!');
     page.confirmPassword.setValue('NuevaClave123!');
