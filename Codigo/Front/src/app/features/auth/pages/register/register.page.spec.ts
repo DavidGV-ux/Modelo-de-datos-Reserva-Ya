@@ -1,15 +1,18 @@
+import { afterEach, vi } from 'vitest';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import Swal from 'sweetalert2';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { saveReturnUrl } from '../../../../core/auth/return-url';
 import { RegisterPage } from './register.page';
 
 describe('RegisterPage — reanudación tras salir del registro', () => {
   beforeEach(() => sessionStorage.clear());
+  afterEach(() => vi.restoreAllMocks());
 
   it('rechaza contraseñas que Keycloak no aceptaría antes de enviar el registro', () => {
     TestBed.configureTestingModule({
@@ -32,10 +35,9 @@ describe('RegisterPage — reanudación tras salir del registro', () => {
     expect(password.hasError('complexity')).toBe(false);
   });
 
-  it('EMAIL_TAKEN entra con las credenciales ya enviadas en vez de mostrar el error', async () => {
-    const loginWithPassword = async (email: string, password: string) =>
-      email === 'ana@test.com' && password === 'secreta123';
-    const navigateByUrl = async () => true;
+  it('EMAIL_TAKEN no inicia sesión con la clave del formulario', async () => {
+    const loginWithPassword = vi.fn(async () => true);
+    vi.spyOn(Swal, 'fire').mockResolvedValue({} as any);
     TestBed.configureTestingModule({
       imports: [RegisterPage],
       providers: [
@@ -44,20 +46,21 @@ describe('RegisterPage — reanudación tras salir del registro', () => {
         provideNoopAnimations(),
         provideTranslateService({ lang: 'es', fallbackLang: 'es' }),
         { provide: AuthService, useValue: { loginWithPassword, login: () => undefined } },
-        { provide: Router, useValue: { navigateByUrl } },
+        { provide: Router, useValue: { navigateByUrl: async () => true } },
       ],
     });
 
     const fixture = TestBed.createComponent(RegisterPage);
     const page = fixture.componentInstance as any;
     page.registerEmail.set('ana@test.com');
-    page.registerPassword.set('secreta123');
+    page.registerPassword.set('clave-del-formulario');
 
     await page.onError('EMAIL_TAKEN');
 
-    expect(page.step()).toBe('verified');
-    expect(page.autoLoginFailed()).toBe(false);
-    expect(page.registerPassword()).toBe('');
+    expect(loginWithPassword).not.toHaveBeenCalled();
+    expect(page.step()).toBe('form');
+    expect(page.form.controls.email.hasError('taken')).toBe(true);
+    expect(page.registerPassword()).toBe('clave-del-formulario');
   });
 
   it('al volver de WhatsApp comprueba el estado sin esperar al siguiente intervalo', async () => {

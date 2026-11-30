@@ -666,21 +666,9 @@ export class RegisterPage {
   }
 
   private async onError(code: string, retryAfterSeconds?: number): Promise<void> {
-    // Si el back responde EMAIL_TAKEN, la cuenta ya se creó en el paso anterior
-    // (el usuario salió antes del login). Entrar con las credenciales que él
-    // envió, sin pedirle que repita el registro ni dejar el número atrapado.
-    if (
-      code === 'EMAIL_TAKEN' &&
-      this.registerEmail() &&
-      this.registerPassword()
-    ) {
-      if (typeof window !== 'undefined') clearRegisterResume(window.sessionStorage);
-      this.stopVerificationPolling();
-      this.submitting.set(false);
-      this.step.set('verified');
-      await this.autoLogin();
-      return;
-    }
+    // EMAIL_TAKEN/PHONE_TAKEN significan que la cuenta ya fue verificada y creada:
+    // no se puede reintentar el registro ni iniciar sesión con una clave cualquiera
+    // del formulario. El usuario debe entrar con su contraseña real.
     if (code === 'EMAIL_TAKEN') {
       const email = this.form.controls.email;
       email.setErrors({ ...(email.errors ?? {}), taken: true });
