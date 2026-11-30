@@ -47,6 +47,24 @@ describe('PasswordResetPage — recuperación con código de WhatsApp', () => {
     fixture.destroy();
   });
 
+  it('el formulario envía por Angular y no recarga la página', () => {
+    const fixture = TestBed.createComponent(PasswordResetPage);
+    const page = fixture.componentInstance as any;
+    prepare(page);
+    fixture.detectChanges();
+
+    const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
+    const event = new Event('submit', { bubbles: true, cancelable: true });
+    form.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(true);
+    const req = http.expectOne('/api/public/auth/password-reset/request');
+    expect(req.request.body).toEqual({ phone: '+573001112233' });
+    req.flush({ ok: true, retryAfterSeconds: 240 });
+    expect(page.step()).toBe('code');
+    fixture.destroy();
+  });
+
   it('usa el indicativo del país seleccionado', () => {
     const fixture = TestBed.createComponent(PasswordResetPage);
     const page = fixture.componentInstance as any;

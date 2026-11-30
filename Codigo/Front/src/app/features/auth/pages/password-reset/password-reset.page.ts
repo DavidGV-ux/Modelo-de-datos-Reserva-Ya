@@ -32,7 +32,7 @@ type Country = { isoCode: string; name: string; phonecode: string; flag: string 
 
         @if (step() === 'phone') {
           <p>{{ 'auth.reset.subtitle' | translate }}</p>
-          <form (ngSubmit)="requestCode()">
+          <form (submit)="$event.preventDefault(); requestCode()">
             <div class="reset__row">
               <mat-form-field appearance="outline">
                 <mat-label>{{ 'auth.reset.country_label' | translate }}</mat-label>
@@ -69,7 +69,7 @@ type Country = { isoCode: string; name: string; phonecode: string; flag: string 
 
         @if (step() === 'code') {
           <p>{{ 'auth.reset.code_text' | translate }}</p>
-          <form (ngSubmit)="verifyCode()">
+          <form (submit)="$event.preventDefault(); verifyCode()">
             <mat-form-field appearance="outline">
               <mat-label>{{ 'auth.reset.code_label' | translate }}</mat-label>
               <input matInput inputmode="numeric" maxlength="6" [formControl]="code" autocomplete="one-time-code" />
@@ -88,7 +88,7 @@ type Country = { isoCode: string; name: string; phonecode: string; flag: string 
 
         @if (step() === 'password') {
           <p>{{ 'auth.reset.password_text' | translate }}</p>
-          <form (ngSubmit)="confirm()">
+          <form (submit)="$event.preventDefault(); confirm()">
             <mat-form-field appearance="outline">
               <mat-label>{{ 'auth.reset.password_label' | translate }}</mat-label>
               <input matInput type="password" [formControl]="password" autocomplete="new-password" />
