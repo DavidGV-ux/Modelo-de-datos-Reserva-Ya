@@ -106,6 +106,31 @@ export function publicRouter(services: AppServices, verifier: KeycloakVerifier):
   );
 
   router.get(
+    '/tenants/:slug/services/:serviceId/photos/:slot',
+    asyncRoute(async (req, res) => {
+      const slot = Number(param(req, 'slot'));
+      const photo = await services.catalog.getPublicServicePhoto(
+        param(req, 'slug'),
+        param(req, 'serviceId'),
+        slot,
+      );
+      if (!photo) throw new NotFoundError('ServicePhoto', param(req, 'serviceId'));
+      const etag = `"service-photo-${photo.tenantId}-${param(req, 'serviceId')}-${param(req, 'slot')}-${photo.version}"`;
+      res.set({
+        'Content-Type': photo.contentType,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        ETag: etag,
+        'X-Content-Type-Options': 'nosniff',
+      });
+      if (req.headers['if-none-match'] === etag) {
+        res.status(304).end();
+        return;
+      }
+      res.end(photo.data);
+    }),
+  );
+
+  router.get(
     '/tenants/:slug',
     asyncRoute(async (req, res) => {
       const tenant = await services.tenants.getTenantBySlug(param(req, 'slug'));

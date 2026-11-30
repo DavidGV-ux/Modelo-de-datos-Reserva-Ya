@@ -44,6 +44,10 @@ function photoId(tenantId: string, professionalId: string): string {
   return `photo:${tenantId}:${professionalId}`;
 }
 
+function servicePhotoId(tenantId: string, serviceId: string, slot: number): string {
+  return `service_photo:${tenantId}:${serviceId}:${slot}`;
+}
+
 /**
  * Guarda el logo como BinData en una colección aparte. El documento
  * `tenants` solo conserva la URL versionada, de modo que el catálogo,
@@ -142,5 +146,55 @@ export class TenantAssetMongoRepository implements TenantAssetRepository {
 
   async deletePhoto(tenantId: string, professionalId: string): Promise<void> {
     await this.collection.deleteOne({ _id: photoId(tenantId, professionalId) }, { session: this.session });
+  }
+
+  async findServicePhoto(tenantId: string, serviceId: string, slot: number): Promise<TenantLogoAsset | null> {
+    const doc = await this.collection.findOne(
+      { _id: servicePhotoId(tenantId, serviceId, slot), kind: 'service_photo' },
+      { session: this.session },
+    );
+    if (!doc) return null;
+    const data = toBuffer(doc.data);
+    if (!data) return null;
+    return {
+      tenantId,
+      data,
+      contentType: typeof doc.content_type === 'string' ? doc.content_type : 'application/octet-stream',
+      version: Number(doc.version ?? 0),
+      updatedAt: doc.updated_at instanceof Date ? doc.updated_at.toISOString() : String(doc.updated_at ?? ''),
+    };
+  }
+
+  async saveServicePhoto(input: {
+    tenantId: string;
+    serviceId: string;
+    slot: number;
+    data: Buffer;
+    contentType: string;
+    version: number;
+  }): Promise<void> {
+    await this.collection.updateOne(
+      { _id: servicePhotoId(input.tenantId, input.serviceId, input.slot) },
+      {
+        $set: {
+          tenant_id: input.tenantId,
+          service_id: input.serviceId,
+          slot: input.slot,
+          kind: 'service_photo',
+          data: input.data,
+          content_type: input.contentType,
+          version: input.version,
+          updated_at: new Date(),
+        },
+      },
+      { upsert: true, session: this.session },
+    );
+  }
+
+  async deleteServicePhoto(tenantId: string, serviceId: string, slot: number): Promise<void> {
+    await this.collection.deleteOne(
+      { _id: servicePhotoId(tenantId, serviceId, slot) },
+      { session: this.session },
+    );
   }
 }

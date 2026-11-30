@@ -6,6 +6,7 @@ import {
   Currency,
   LanguageCode,
   Professional,
+  Service,
   Tenant,
 } from '../../shared/models/domain.model';
 
@@ -203,6 +204,10 @@ function normalizeBrandColor(value?: string): string | undefined {
 
 export function mapProfessional(p: Professional): Professional {
   return { ...p, avatarUrl: resolveAssetUrl(p.avatarUrl) };
+}
+
+export function mapService(s: Service): Service {
+  return { ...s, photos: (s.photos ?? [null, null]).map((url) => resolveAssetUrl(url ?? undefined) ?? null) };
 }
 
 export interface TenantMembership {

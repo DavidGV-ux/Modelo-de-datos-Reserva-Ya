@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { map, of, Observable } from 'rxjs';
-import { mapProfessional } from '../../../core/http/api-mappers';
+import { mapProfessional, mapService } from '../../../core/http/api-mappers';
 import { environment } from '../../../core/config/environment';
 import { ApiService } from '../../../core/http/api.service';
 import { MOCK_PROFESSIONALS, MOCK_SERVICES } from '../../../shared/mocks/tenant.mock';
@@ -14,7 +14,9 @@ export class PortalDataService {
     if (environment.useMockBackend) {
       return of(MOCK_SERVICES.filter((s) => s.tenantId === tenantId && s.active));
     }
-    return this.api.get<Service[]>(`/public/${tenantId}/services`);
+    return this.api
+      .get<Service[]>(`/public/${tenantId}/services`)
+      .pipe(map((list) => list.map(mapService)));
   }
 
   professionals(tenantId: string): Observable<Professional[]> {

@@ -5,10 +5,12 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatDialog } from '@angular/material/dialog';
-import { TranslatePipe } from '@ngx-translate/core';
+import { MatSnackBarModule, MatSnackBar } from '@angular/material/snack-bar';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { DashboardService } from '../../../dashboard/services/dashboard.service';
 import { Service } from '../../../../shared/models/domain.model';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { compressLogoFile, LOGO_RULES, logoErrorKind } from '../../../../shared/utils/image-compression';
 import { ServiceDialog } from '../../components/service-dialog/service-dialog.component';
 
 @Component({
@@ -19,6 +21,7 @@ import { ServiceDialog } from '../../components/service-dialog/service-dialog.co
     MatIconModule,
     MatButtonModule,
     MatSlideToggleModule,
+    MatSnackBarModule,
     TranslatePipe,
     MoneyPipe,
   ],
@@ -39,6 +42,45 @@ import { ServiceDialog } from '../../components/service-dialog/service-dialog.co
             <td mat-cell *matCellDef="let s">
               <strong>{{ s.name }}</strong>
               <span class="services__desc">{{ s.description }}</span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="photos">
+            <th mat-header-cell *matHeaderCellDef>{{ 'dashboard.service_photos' | translate }}</th>
+            <td mat-cell *matCellDef="let s">
+              <div class="services__photos">
+                @for (slot of slots; track slot) {
+                  <div class="services__photo">
+                    @if (s.photos?.[slot]; as photo) {
+                      <img [src]="photo" [alt]="s.name" crossorigin="anonymous" />
+                    }
+                    <input
+                      #fileInput
+                      type="file"
+                      hidden
+                      [attr.accept]="acceptedImageTypes"
+                      (change)="onPhotoSelected($event, s, slot, fileInput)"
+                    />
+                    <button
+                      mat-icon-button
+                      type="button"
+                      [attr.aria-label]="( 'owner.prof_photo_upload' | translate ) + ' ' + (slot + 1)"
+                      (click)="fileInput.click()"
+                    >
+                      <mat-icon>photo_camera</mat-icon>
+                    </button>
+                    @if (s.photos?.[slot]) {
+                      <button
+                        mat-icon-button
+                        type="button"
+                        [attr.aria-label]="( 'owner.prof_photo_remove' | translate ) + ' ' + (slot + 1)"
+                        (click)="removePhoto(s, slot)"
+                      >
+                        <mat-icon>delete</mat-icon>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
             </td>
           </ng-container>
           <ng-container matColumnDef="duration">
@@ -94,14 +136,36 @@ import { ServiceDialog } from '../../components/service-dialog/service-dialog.co
       font-size: 12px;
       color: var(--mat-sys-on-surface-variant);
     }
+
+    .services__photos {
+      display: flex;
+      gap: 8px;
+    }
+
+    .services__photo {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+
+      img {
+        width: 56px;
+        height: 42px;
+        object-fit: cover;
+        border-radius: 8px;
+      }
+    }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class OwnerServicesPage implements OnInit {
   private readonly dashboard = inject(DashboardService);
   private readonly dialog = inject(MatDialog);
+  private readonly snackbar = inject(MatSnackBar);
+  private readonly translate = inject(TranslateService);
   private readonly items = signal<Service[]>([]);
-  protected readonly cols = ['name', 'duration', 'price', 'status'];
+  protected readonly cols = ['name', 'photos', 'duration', 'price', 'status'];
+  protected readonly slots = [0, 1];
+  protected readonly acceptedImageTypes = LOGO_RULES.types.join(',');
 
   private currentTenantId = '';
 
@@ -134,5 +198,45 @@ export class OwnerServicesPage implements OnInit {
     this.items.update((list) =>
       list.map((s) => (s.id === service.id ? { ...s, active: !s.active } : s)),
     );
+  }
+
+  protected async onPhotoSelected(
+    event: Event,
+    service: Service,
+    slot: number,
+    input: HTMLInputElement,
+  ): Promise<void> {
+    const file = (event.target as HTMLInputElement).files?.[0];
+    input.value = '';
+    if (!file || !this.currentTenantId) return;
+    try {
+      const image = await compressLogoFile(file);
+      this.dashboard
+        .uploadServicePhoto(this.currentTenantId, service.id, service.version, slot, image)
+        .subscribe({
+          next: (updated) => this.replace(updated),
+          error: () => this.snackbar.open(this.translate.instant('common.error'), 'OK', { panelClass: 'app-error' }),
+        });
+    } catch (error) {
+      this.snackbar.open(
+        this.translate.instant(`owner.prof_photo_error_${logoErrorKind(error)}`),
+        'OK',
+        { panelClass: 'app-error' },
+      );
+    }
+  }
+
+  protected removePhoto(service: Service, slot: number): void {
+    if (!this.currentTenantId) return;
+    this.dashboard
+      .removeServicePhoto(this.currentTenantId, service.id, service.version, slot)
+      .subscribe({
+        next: (updated) => this.replace(updated),
+        error: () => this.snackbar.open(this.translate.instant('common.error'), 'OK', { panelClass: 'app-error' }),
+      });
+  }
+
+  private replace(updated: Service): void {
+    this.items.update((list) => list.map((s) => (s.id === updated.id ? updated : s)));
   }
 }
